@@ -163,3 +163,12 @@
 .lc-tooltip-ignore-rule:hover {
   background: #6b7280;
 }
+.lc-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+.lc-hit:focus-visible { outline: 2px solid #1565c0; outline-offset: 2px; }

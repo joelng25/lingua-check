@@ -1,4 +1,6 @@
 import type { GrammarMatch } from "../shared/types";
+import {isFieldComposing} from "./composition";
+import {selectionForElement} from "./dom-selection";
 import {
   collectEditableText,
   getContentEditableCheckScope,
@@ -13,6 +15,7 @@ export type FieldKind = "input" | "contenteditable" | "googledocs";
 export interface FieldAdapter {
   element: HTMLElement;
   kind: FieldKind;
+  canApply?: boolean;
   getText(): string;
   getCheckScope(): CheckScope;
   applyReplacement(offset: number, length: number, replacement: string, expected?: string): void;
@@ -46,6 +49,10 @@ function isTopLevelContentEditable(element: Element): element is HTMLElement {
 }
 
 export function isSafeToCheck(element: HTMLElement): boolean {
+  if(isFieldComposing(element)) return false;
+  // closest() stops at a shadow boundary; exclusions on hosts still apply.
+  const root=element.getRootNode();
+  if("host" in root && root.host instanceof HTMLElement && !isSafeToCheck(root.host)) return false;
   if (element.closest('[data-lingua-check-ignore], [data-sensitive], [data-private], [aria-hidden="true"]')) return false;
   if (element.querySelector('[data-lingua-check-ignore], [data-sensitive], [data-private], input[type="password"], [autocomplete^="cc-"]')) return false;
   if ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && (element.disabled || element.readOnly)) return false;
@@ -111,9 +118,19 @@ function createInputAdapter(element: HTMLInputElement | HTMLTextAreaElement): Fi
       const cursor = offset + replacement.length;
 
       element.focus();
-      element.value = nextValue;
+      const beforeInput=new InputEvent("beforeinput",{bubbles:true,composed:true,cancelable:true,inputType:"insertReplacementText",data:replacement});
+      if(!element.dispatchEvent(beforeInput)) return;
+      if(element.value!==value || !isSafeToCheck(element)) return;
+      element.setSelectionRange(offset,offset+length);
+      if(typeof document.execCommand==="function") {
+        try { document.execCommand("insertText",false,replacement); } catch { /* local fallback */ }
+      }
+      if(element.value===value) {
+        element.setRangeText(replacement,offset,offset+length,"end");
+        element.dispatchEvent(new InputEvent("input", {bubbles:true,composed:true,inputType:"insertReplacementText",data:replacement}));
+      }
+      if(element.value!==nextValue) return;
       element.setSelectionRange(cursor, cursor);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
       element.dispatchEvent(new Event("change", { bubbles: true }));
     },
     getMatchRects: (match) => getInputMatchRects(element, match),
@@ -158,21 +175,24 @@ function applyContentEditableReplacement(
   if (!range) return;
   if (length > 0 && range.toString() !== current) return;
 
-  const beforeHtml = element.innerHTML;
   const expectedText = text.slice(0, offset) + replacement + text.slice(offset + length);
   element.focus();
 
-  const selection = window.getSelection();
+  const selection = selectionForElement(element);
   selection?.removeAllRanges();
   selection?.addRange(range);
 
   const beforeInput = new InputEvent("beforeinput", {
     bubbles: true,
+    composed: true,
     cancelable: true,
     inputType: "insertReplacementText",
     data: replacement,
   });
   if (!element.dispatchEvent(beforeInput)) return;
+  // A controlled editor may have handled beforeinput itself.
+  if(collectEditableText(element).text!==text) return;
+  if(!isSafeToCheck(element)) return;
 
   let applied = false;
   if (typeof document.execCommand === "function") {
@@ -183,6 +203,9 @@ function applyContentEditableReplacement(
     }
   }
 
+  const afterCommand=collectEditableText(element).text;
+  if(afterCommand===expectedText) return;
+  if(afterCommand!==text) return; // preserve host edits; never restore innerHTML
   if (!applied) {
     range.deleteContents();
     const node = document.createTextNode(replacement);
@@ -195,6 +218,7 @@ function applyContentEditableReplacement(
     element.dispatchEvent(
       new InputEvent("input", {
         bubbles: true,
+        composed: true,
         cancelable: true,
         inputType: "insertReplacementText",
         data: replacement,
@@ -202,9 +226,6 @@ function applyContentEditableReplacement(
     );
   }
 
-  if (collectEditableText(element).text !== expectedText) {
-    element.innerHTML = beforeHtml;
-  }
 }
 
 function resolveTextPosition(
@@ -278,7 +299,7 @@ export function getFieldSelection(adapter: FieldAdapter): FieldSelection | null 
     return { offset: start, length: end - start, rect };
   }
 
-  const selection = window.getSelection();
+  const selection = selectionForElement(element);
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
 
   const anchor = selection.anchorNode;

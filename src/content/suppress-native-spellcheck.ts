@@ -2,7 +2,6 @@ const ORIGINAL_ATTR = "data-lc-original-spellcheck";
 const SUPPRESSED_ATTR = "data-lc-spellcheck-suppressed";
 const ROOT_FLAG = "data-lc-suppress-native-spellcheck";
 const STYLE_ID = "lingua-check-spellcheck-style";
-const BRIDGE_SOURCE = "lingua-check";
 
 const EDITABLE_SELECTOR =
   "input, textarea, [contenteditable='true'], [contenteditable=''], [contenteditable='plaintext-only']";
@@ -100,24 +99,6 @@ function scan(root: ParentNode, apply: (element: HTMLElement) => void): void {
     }
   }
 
-  if (location.hostname === "docs.google.com") {
-    const iframe = document.querySelector<HTMLIFrameElement>("iframe.docs-texteventtarget-iframe");
-    const doc = iframe?.contentDocument;
-    if (doc?.body instanceof HTMLElement) {
-      apply(doc.body);
-      for (const element of doc.querySelectorAll<HTMLElement>(EDITABLE_SELECTOR)) {
-        if (isSpellcheckTarget(element)) apply(element);
-      }
-    }
-  }
-}
-
-function notifyGoogleDocs(active: boolean): void {
-  if (location.hostname !== "docs.google.com") return;
-  window.postMessage(
-    { source: BRIDGE_SOURCE, type: "set-native-spellcheck-suppressed", active },
-    "*",
-  );
 }
 
 function startDomObserver(): void {
@@ -164,13 +145,11 @@ export function setNativeSpellcheckSuppressed(active: boolean): void {
   if (active) {
     scan(document, suppressElementSpellcheck);
     startDomObserver();
-    notifyGoogleDocs(true);
     return;
   }
 
   stopDomObserver();
   scan(document, restoreElement);
-  notifyGoogleDocs(false);
 }
 
 export function isNativeSpellcheckSuppressed(): boolean {

@@ -1,6 +1,7 @@
 import type { GrammarMatch } from "../shared/types";
 import type { FieldAdapter } from "./field-adapter";
 import { extractParagraphScope, type CheckScope } from "./paragraph-scope";
+import {isSafeToCheck} from "./field-adapter";
 
 interface DocsSegment {
   element: Element;
@@ -29,12 +30,11 @@ export function createGoogleDocsAdapter(element: HTMLElement): FieldAdapter {
   return {
     element,
     kind: "googledocs",
-    getText: () => collectDocsSegments(element).text,
+    canApply: false,
+    getText: () => isSafeToCheck(element) ? collectDocsSegments(element).text : "",
     getCheckScope: () => getDocsCheckScope(element),
-    applyReplacement: (offset, length, replacement, expected) => {
-      if (expected !== undefined && collectDocsSegments(element).text.slice(offset, offset + length) !== expected) return;
-      applyDocsReplacement(element, offset, length, replacement);
-    },
+    // Canvas annotations expose no reliable editable range or transactional undo.
+    applyReplacement: () => {},
     getMatchRects: (match) => getDocsMatchRects(element, match),
     getMatchText: (match) =>
       collectDocsSegments(element).text.slice(match.offset, match.offset + match.length),
@@ -42,6 +42,7 @@ export function createGoogleDocsAdapter(element: HTMLElement): FieldAdapter {
 }
 
 function getDocsCheckScope(editor: HTMLElement): CheckScope {
+  if(!isSafeToCheck(editor)) return {text:"",baseOffset:0};
   const full = collectDocsSegments(editor).text;
   if (!full.trim()) {
     return { text: "", baseOffset: 0 };
@@ -178,7 +179,7 @@ function getDocsMatchRects(editor: HTMLElement, match: GrammarMatch): DOMRect[] 
     const localEnd = Math.min(segment.text.length, match.offset + match.length - segment.start);
     const full = segment.element.getBoundingClientRect();
 
-    if (segment.element instanceof SVGRectElement || segment.element.closest("svg")) {
+    if (segment.element.closest("svg")) {
       if (segment.text.length === 0) {
         rects.push(full);
         continue;
@@ -209,38 +210,4 @@ function getDocsMatchRects(editor: HTMLElement, match: GrammarMatch): DOMRect[] 
   }
 
   return rects;
-}
-
-function applyDocsReplacement(
-  editor: HTMLElement,
-  offset: number,
-  length: number,
-  replacement: string,
-): void {
-  const affected = getSegmentsForRange(editor, offset, length);
-  if (affected.length === 0) return;
-
-  const segment = affected[0];
-  const localStart = Math.max(0, offset - segment.start);
-  const localEnd = Math.min(segment.text.length, offset + length - segment.start);
-  const rect = segment.element.getBoundingClientRect();
-  const len = Math.max(1, segment.text.length);
-  const startRatio = localStart / len;
-  const endRatio = localEnd / len;
-  const clientX = rect.left + Math.min(rect.width - 2, Math.max(1, rect.width * startRatio));
-  const endClientX = rect.left + Math.min(rect.width - 1, Math.max(clientX + 2, rect.width * endRatio));
-  const clientY = rect.top + rect.height / 2;
-
-  window.postMessage(
-    {
-      source: "lingua-check",
-      type: "replace",
-      clientX,
-      endClientX,
-      clientY,
-      selectLength: length,
-      replacement,
-    },
-    "*",
-  );
 }

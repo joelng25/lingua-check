@@ -2,6 +2,7 @@ import { getFirstApplicableMatch } from "../shared/match-filters";
 import type { GrammarMatch } from "../shared/types";
 import type { FieldAdapter } from "./field-adapter";
 import type { OverlayManager } from "./overlay";
+import {isFieldComposing} from "./composition";
 
 interface ShortcutContext {
   getActiveAdapter: () => FieldAdapter | null;
@@ -24,6 +25,8 @@ export function registerShortcuts(context: ShortcutContext): void {
   document.addEventListener(
     "keydown",
     (event) => {
+      if(event.isComposing || (context.getActiveAdapter() && isFieldComposing(context.getActiveAdapter()!.element))) return;
+      if(event.target instanceof Element && event.target.closest("#lc-tooltip")) return;
       const overlay = context.getOverlay();
 
       if (overlay.isTooltipOpen()) {

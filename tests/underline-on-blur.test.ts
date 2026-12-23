@@ -22,6 +22,10 @@ window.Range.prototype.getBoundingClientRect = function getBoundingClientRect() 
 };
 
 let checkDelayMs = 0;
+let checkedTexts:string[]=[];
+let deferredSuggestions=false;
+let suggestDelayMs=0;
+let runtimeListener:(message:any)=>void;
 
 function installChrome() {
   const settings = {
@@ -38,14 +42,15 @@ function installChrome() {
   Object.assign(globalThis, {
     chrome: {
       runtime: {
-        onMessage: { addListener() {} },
+        onMessage: { addListener(listener:(message:any)=>void) {runtimeListener=listener;} },
         sendMessage: async (message: { type?: string; payload?: { text?: string } }) => {
           if (message.type === 'CHECK_TEXT') {
             const text = message.payload?.text ?? '';
+            checkedTexts.push(text);
             const respond = () => {
               const matches = [];
               const hoal = text.indexOf('Hoal');
-              if (hoal >= 0) matches.push(localMatch(hoal, 4, 'LOCAL_SPELLING', 'Revisa l’ortografia.', 'TYPOS', ['Hola']));
+              if (hoal >= 0) matches.push(localMatch(hoal, 4, 'LOCAL_SPELLING', 'Revisa l’ortografia.', 'TYPOS', deferredSuggestions?[]:['Hola']));
               return { ok: true, matches, detectedLanguage: { code: 'es', name: 'Spanish', confidence: 99 } };
             };
             if (checkDelayMs <= 0) return respond();
@@ -53,7 +58,10 @@ function installChrome() {
               setTimeout(() => resolve(respond()), checkDelayMs);
             });
           }
-          if (message.type === 'SUGGEST_WORD') return { ok: true, suggestions: ['Hola'] };
+          if (message.type === 'SUGGEST_WORD') {
+            if(suggestDelayMs) await new Promise(resolve=>setTimeout(resolve,suggestDelayMs));
+            return { ok: true, suggestions: ['Hola'] };
+          }
           return { ok: true };
         },
       },
@@ -185,4 +193,55 @@ test('apply then switching tab, scrolling or resizing keeps overlay aligned with
   await new Promise((resolve) => setTimeout(resolve, 260));
   expect(el.textContent).toContain('Hola');
   expect(staleCorrectedHit()).toBe(false);
+});
+
+test('IME invalidates an in-flight check and suppresses checks/corrections until compositionend',async()=>{
+ const el=await openEditor();
+ checkDelayMs=150;
+ el.dispatchEvent(new window.Event('input',{bubbles:true}));
+ await new Promise(resolve=>setTimeout(resolve,420));
+ const sent=checkedTexts.length;
+ el.dispatchEvent(new window.CompositionEvent('compositionstart',{bubbles:true}));
+ el.dispatchEvent(new window.InputEvent('input',{bubbles:true,isComposing:true,data:'Hoal'}));
+ await new Promise(resolve=>setTimeout(resolve,520));
+ expect(checkedTexts.length).toBe(sent);
+ expect(hits()).toHaveLength(0);
+ expect(el.textContent).toBe('Hoal mundo');
+ checkDelayMs=0;
+ el.dispatchEvent(new window.CompositionEvent('compositionend',{bubbles:true}));
+ await waitFor(()=>hits().length>0);
+ expect(checkedTexts.length).toBeGreaterThan(sent);
+});
+
+test('open Shadow DOM discovery handles retargeted focus and excludes private hosts',async()=>{
+ const host=document.createElement('section');
+ document.body.appendChild(host);
+ const shadow=host.attachShadow({mode:'open'});
+ const el=document.createElement('textarea'); el.value='Hoal mundo'; shadow.appendChild(el);
+ await new Promise(resolve=>setTimeout(resolve,350));
+ el.focus();
+ el.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true,composed:true}));
+ el.dispatchEvent(new window.Event('input',{bubbles:true,composed:true}));
+ await waitFor(()=>hits().length>0);
+ const sent=checkedTexts.length;
+ host.setAttribute('data-private','');
+ el.value='Hoal private';
+ el.dispatchEvent(new window.Event('input',{bubbles:true,composed:true}));
+ await new Promise(resolve=>setTimeout(resolve,450));
+ expect(checkedTexts.length).toBe(sent);
+ expect(hits()).toHaveLength(0);
+ host.remove();
+});
+test('a deferred suggestion cannot apply to another field after focus changes',async()=>{
+ deferredSuggestions=true; suggestDelayMs=700;
+ try {
+  const first=await openEditor();
+  runtimeListener({type:'APPLY_MATCH',payload:{offset:0,length:4,replacement:''}});
+  const second=document.createElement('div'); second.contentEditable='true';second.textContent='Hoal mundo';
+  document.body.appendChild(second);installExecCommand(second);second.focus();
+  second.dispatchEvent(new window.FocusEvent('focusin',{bubbles:true}));
+  second.dispatchEvent(new window.FocusEvent('focus',{bubbles:true}));
+  await new Promise(resolve=>setTimeout(resolve,850));
+  expect(first.textContent).toBe('Hoal mundo'); expect(second.textContent).toBe('Hoal mundo');
+ } finally {deferredSuggestions=false;suggestDelayMs=0;}
 });

@@ -118,3 +118,22 @@ test('a stale range leaves the original text unchanged', () => {
   adapter.applyReplacement(0, 4, 'Hola', 'Hoal');
   expect(adapter.getText()).toBe(afterFirst);
 });
+test('a cancelled beforeinput leaves rich editor content intact',()=>{
+ const {el,adapter}=editor('<b>helo</b> world');
+ el.addEventListener('beforeinput',event=>event.preventDefault());
+ adapter.applyReplacement(0,4,'hello','helo');
+ expect(el.innerHTML).toBe('<b>helo</b> world');
+});
+test('host changes made during beforeinput are preserved without replacing the editor HTML',()=>{
+ const {el,adapter}=editor('<b>helo</b> world');
+ el.addEventListener('beforeinput',()=>{el.innerHTML='<p>host-owned state</p>';});
+ adapter.applyReplacement(0,4,'hello','helo');
+ expect(el.innerHTML).toBe('<p>host-owned state</p>');
+});
+test('a native insertion that reports false but applies once cannot cause double replacement',()=>{
+ const {el,adapter}=editor('helo world');
+ const native=document.execCommand;
+ document.execCommand=((...args:Parameters<typeof document.execCommand>)=>{native(...args);return false;}) as typeof native;
+ adapter.applyReplacement(0,4,'hello','helo');
+ expect(el.textContent).toBe('hello world');
+});

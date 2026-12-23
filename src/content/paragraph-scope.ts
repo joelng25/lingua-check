@@ -1,3 +1,5 @@
+import {selectionForElement} from "./dom-selection";
+
 export interface CheckScope {
   text: string;
   baseOffset: number;
@@ -24,7 +26,7 @@ export function getContentEditableCheckScope(element: HTMLElement): CheckScope {
     return { text: full, baseOffset: 0 };
   }
 
-  const selection = window.getSelection();
+  const selection = selectionForElement(element);
   const anchor = selection?.anchorNode;
   if (!anchor || !element.contains(anchor)) {
     return extractParagraphScope(full, Math.min(full.length, 400));
@@ -142,7 +144,7 @@ function findBlockElement(node: Node, root: HTMLElement): HTMLElement | null {
 }
 
 function estimateCursorOffset(element: HTMLElement, fullText: string): number {
-  const selection = window.getSelection();
+  const selection = selectionForElement(element);
   if (!selection || selection.rangeCount === 0) {
     return Math.min(fullText.length, 400);
   }

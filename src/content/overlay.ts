@@ -16,6 +16,7 @@ type IgnoreRuleHandler = (match: GrammarMatch) => void;
 export class OverlayManager {
   private container: HTMLDivElement | null = null;
   private tooltip: HTMLDivElement | null = null;
+  private status: HTMLDivElement | null = null;
   private activeField: FieldAdapter | null = null;
   private matches: GrammarMatch[] = [];
   private hideTimer: number | null = null;
@@ -26,6 +27,7 @@ export class OverlayManager {
   private onApply: ApplyHandler | null = null;
   private onSuggest: SuggestHandler | null = null;
   private suggestToken = 0;
+  private loadedSuggestions=new WeakSet<GrammarMatch>();
   private onAddToDictionary: DictionaryHandler | null = null;
   private onIgnoreOccurrence: IgnoreOccurrenceHandler | null = null;
   private onIgnoreSiteWord: DictionaryHandler | null = null;
@@ -42,7 +44,17 @@ export class OverlayManager {
     this.tooltip.id = "lc-tooltip";
     this.tooltip.className = "lc-tooltip";
     this.tooltip.hidden = true;
+    this.tooltip.setAttribute("role","dialog");
+    this.tooltip.setAttribute("aria-label","Sugerencias de LinguaCheck");
     document.body.appendChild(this.tooltip);
+    this.status=document.createElement("div");
+    this.status.className="lc-sr-only";
+    this.status.setAttribute("role","status");
+    this.status.setAttribute("aria-live","polite");
+    document.body.appendChild(this.status);
+    this.tooltip.addEventListener("keydown",event=>{
+      if(event.key==="Escape") { event.preventDefault(); this.hideTooltip(); }
+    });
 
     this.tooltip.addEventListener("mouseenter", () => this.cancelHide());
     this.tooltip.addEventListener("mouseleave", () => this.scheduleHide());
@@ -89,6 +101,9 @@ export class OverlayManager {
   isTooltipOpen(): boolean {
     return Boolean(this.tooltip && !this.tooltip.hidden);
   }
+  hasInteractiveFocus():boolean {
+    return Boolean(this.tooltip?.contains(document.activeElement) || this.container?.contains(document.activeElement));
+  }
 
   closeTooltip(): void {
     this.hideTooltip();
@@ -102,7 +117,7 @@ export class OverlayManager {
   }
 
   applySelectedSuggestion(): boolean {
-    if (!this.isTooltipOpen() || !this.activeMatch) return false;
+    if (!this.isTooltipOpen() || !this.activeMatch || this.activeField?.canApply===false) return false;
     const suggestion = this.suggestions[this.suggestionIndex];
     if (!suggestion) return false;
     this.onApply?.(this.activeMatch, suggestion);
@@ -168,6 +183,8 @@ export class OverlayManager {
     this.mount();
     this.activeField = field;
     this.matches = matches;
+    const announcement=`LinguaCheck: ${matches.length} sugerencias. Usa Tab para revisarlas.`;
+    if(this.status && this.status.textContent!==announcement) this.status.textContent=announcement;
 
     if (!this.container) return;
 
@@ -192,6 +209,7 @@ export class OverlayManager {
     this.matches = [];
     this.activeField = null;
     this.container?.replaceChildren();
+    if(this.status) this.status.textContent="";
     this.hideTooltip();
   }
 
@@ -204,6 +222,17 @@ export class OverlayManager {
     hit.className = HIT_CLASS;
     hit.dataset.offset = String(match.offset);
     hit.dataset.length = String(match.length);
+    hit.tabIndex=0;
+    hit.setAttribute("role","button");
+    hit.setAttribute("aria-haspopup","dialog");
+    hit.setAttribute("aria-controls","lc-tooltip");
+    hit.setAttribute("aria-label",`${this.activeField?.getMatchText(match) ?? ""}: ${match.message}`);
+    hit.addEventListener("keydown",event=>{
+      if(event.key!=="Enter" && event.key!==" ") return;
+      event.preventDefault(); event.stopPropagation(); this.cancelHide();
+      this.showTooltip(match,rect);
+      this.tooltip?.querySelector<HTMLButtonElement>("button")?.focus();
+    });
     // Keep the editor focused: blur otherwise clears this match before a
     // suggestion can be clicked, and rich editors can lose their selection.
     hit.addEventListener("mousedown", (event) => {
@@ -261,12 +290,15 @@ export class OverlayManager {
       ),
     ).slice(0, 5);
     this.suggestionIndex = 0;
-    if (this.suggestions.length === 0 && match.rule.id === "LOCAL_SPELLING" && this.onSuggest) {
+    if (this.suggestions.length === 0 && match.rule.id === "LOCAL_SPELLING" && this.onSuggest && !this.loadedSuggestions.has(match)) {
+      this.loadedSuggestions.add(match);
       const token = ++this.suggestToken;
       void this.onSuggest(match).then((suggestions) => {
         if (token !== this.suggestToken || this.activeMatch !== match) return;
+        const hadFocus=this.tooltip?.contains(document.activeElement);
         match.replacements = suggestions.map((value) => ({ value }));
         this.showTooltip(match, rect);
+        if(hadFocus) this.tooltip?.querySelector<HTMLButtonElement>("button")?.focus();
       });
     }
 
@@ -296,7 +328,7 @@ export class OverlayManager {
       this.tooltip.appendChild(rule);
     }
 
-    if (this.suggestions.length > 0) {
+    if (this.suggestions.length > 0 && this.activeField.canApply!==false) {
       const suggestionsRow = document.createElement("div");
       suggestionsRow.className = "lc-tooltip-suggestions";
 
@@ -374,6 +406,11 @@ export class OverlayManager {
     actions.appendChild(ignoreRuleButton);
 
     this.tooltip.appendChild(actions);
+    if(this.activeField.canApply===false) {
+      const notice=document.createElement("p");
+      notice.textContent="Google Docs: revisión sin sustitución automática. Edita el documento manualmente.";
+      this.tooltip.appendChild(notice);
+    }
     this.tooltip.hidden = false;
     this.tooltip.style.top = `${rect.bottom + window.scrollY + 6}px`;
     this.tooltip.style.left = `${rect.left + window.scrollX}px`;
@@ -394,7 +431,7 @@ export class OverlayManager {
   private scheduleHide(): void {
     this.cancelHide();
     this.hideTimer = window.setTimeout(() => {
-      if (this.tooltip?.matches(":hover")) return;
+      if (this.tooltip?.matches(":hover") || this.tooltip?.contains(document.activeElement)) return;
       if (this.hasTextSelection()) return;
       this.hideTooltip();
     }, 180);
@@ -448,11 +485,13 @@ export class OverlayManager {
   }
 
   private hideTooltip(): void {
+    this.suggestToken++;
     this.cancelHide();
     this.activeMatch = null;
     this.suggestions = [];
     this.suggestionIndex = 0;
     if (!this.tooltip) return;
+    if(this.tooltip.contains(document.activeElement)) this.activeField?.element.focus();
     this.tooltip.hidden = true;
     this.tooltip.replaceChildren();
   }

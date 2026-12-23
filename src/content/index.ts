@@ -3,6 +3,7 @@ import { toPanelMatchItems } from "../shared/panel-state";
 import { getSettings, isSiteDisabled } from "../shared/storage";
 import type { GrammarMatch, Settings } from "../shared/types";
 import { FieldCheckGate, type CheckTimers } from "./check-gate";
+import {isFieldComposing,setFieldComposing} from "./composition";
 import { createFieldAdapter, getFieldSelection, isSafeToCheck, type FieldAdapter } from "./field-adapter";
 import { OverlayManager } from "./overlay";
 import {
@@ -59,33 +60,37 @@ async function bootstrap(): Promise<void> {
 void bootstrap();
 
 function applyMatch(match: GrammarMatch, replacement: string): void {
-  if (!activeAdapter || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
+  if (!activeAdapter || activeAdapter.canApply===false || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
   const expected = matchOriginals.get(activeAdapter)?.get(matchOccurrenceKey(match));
-  if (!expected || activeAdapter.getText().slice(match.offset, match.offset + match.length) !== expected) return;
+  if (expected===undefined || activeAdapter.getText().slice(match.offset, match.offset + match.length) !== expected) return;
   applyReplacementAndRefresh(activeAdapter, match, replacement, expected);
 }
 
 function applyRawMatch(offset: number, length: number, replacement: string): void {
-  if (!activeAdapter) return;
+  if (!activeAdapter || activeAdapter.canApply===false) return;
+  const adapter=activeAdapter;
+  const version=checkGate.version(adapter);
   const match = overlay.getMatches().find((item) => item.offset === offset && item.length === length);
   if (!match || !enabled || !isSafeToCheck(activeAdapter.element)) return;
   void (async () => {
     if (match.replacements.length === 0) await overlay.loadSuggestions(match);
     const chosen = replacement || match.replacements[0]?.value;
     if (!chosen || !match.replacements.some(item => item.value === chosen)) return;
-    const expected = matchOriginals.get(activeAdapter!)?.get(matchOccurrenceKey(match));
-    if (!expected || activeAdapter!.getText().slice(offset, offset + length) !== expected) return;
-    applyReplacementAndRefresh(activeAdapter!, match, chosen, expected);
+    if(activeAdapter!==adapter || checkGate.version(adapter)!==version) return;
+    applyMatch(match,chosen);
   })();
 }
 
 overlay.setApplyHandler(applyMatch);
 overlay.setSuggestHandler(async (match) => {
-  if (!activeAdapter) return [];
-  const word = activeAdapter.getMatchText(match);
-  const lang = fieldLanguages.get(activeAdapter) ?? settingsCache.language;
+  const adapter=activeAdapter;
+  if (!adapter || !enabled || !isSafeToCheck(adapter.element)) return [];
+  const word = adapter.getMatchText(match);
+  const lang = fieldLanguages.get(adapter) ?? settingsCache.language;
+  const version=checkGate.version(adapter);
   try {
     const response = await chrome.runtime.sendMessage({ type: "SUGGEST_WORD", payload: { word, lang } });
+    if(!enabled || activeAdapter!==adapter || !isSafeToCheck(adapter.element) || checkGate.version(adapter)!==version || adapter.getMatchText(match)!==word) return [];
     return Array.isArray(response?.suggestions) ? response.suggestions : [];
   } catch {
     return [];
@@ -174,6 +179,7 @@ let selectionTimer: number | null = null;
 
 function handleTextSelection(): void {
   if (!enabled || !activeAdapter) return;
+  if(overlay.hasInteractiveFocus()) return;
   if (overlay.getMatches().length === 0) return;
 
   const selection = getFieldSelection(activeAdapter);
@@ -243,7 +249,8 @@ function isFieldFocused(adapter: FieldAdapter): boolean {
     return activeAdapter?.element === adapter.element;
   }
 
-  const active = document.activeElement;
+  let active = document.activeElement;
+  while(active?.shadowRoot?.activeElement) active=active.shadowRoot.activeElement;
   if (!active) return false;
   return active === adapter.element || adapter.element.contains(active);
 }
@@ -274,7 +281,18 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     return adapter;
   }
 
-  const onInput = () => {
+  const onCompositionStart = () => {
+    setFieldComposing(element,true);
+    checkGate.beginImmediate(adapter,checkTimers);
+    if(overlay.getActiveField()===adapter) overlay.clear();
+  };
+  const onCompositionEnd = () => {
+    setFieldComposing(element,false);
+    scheduleCheck(adapter);
+  };
+  const onInput = (event:Event) => {
+    if((event as InputEvent).isComposing) { onCompositionStart(); return; }
+    if(isFieldComposing(element)) return;
     if (ignoreApplyInput === adapter || settledApplyText.get(adapter) === adapter.getText()) return;
     settledApplyText.delete(adapter);
     scheduleCheck(adapter);
@@ -289,7 +307,7 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     if (adapter.kind === "googledocs") return;
 
     window.setTimeout(() => {
-      if (isFieldFocused(adapter) || activeAdapter !== adapter) return;
+      if (isFieldFocused(adapter) || overlay.hasInteractiveFocus() || activeAdapter !== adapter) return;
       overlay.closeTooltip();
       syncOverlayToCurrentText(adapter);
       void checkField(adapter);
@@ -300,6 +318,8 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     onInput,
     onFocus,
     onBlur,
+    onCompositionStart,
+    onCompositionEnd,
   };
 
   if (adapter.kind === "googledocs") {
@@ -326,6 +346,8 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     element.addEventListener("focus", onFocus, true);
     scheduleCheck(adapter);
   } else {
+    element.addEventListener("compositionstart",onCompositionStart);
+    element.addEventListener("compositionend",onCompositionEnd);
     element.addEventListener("input", onInput);
     element.addEventListener("focus", onFocus, true);
     element.addEventListener("blur", onBlur, true);
@@ -359,6 +381,9 @@ function detachField(element: HTMLElement): void {
   if (!handlers) { activeFields.delete(element); return; }
 
   if (handlers.onInput) element.removeEventListener("input", handlers.onInput as EventListener);
+  if (handlers.onCompositionStart) element.removeEventListener("compositionstart",handlers.onCompositionStart as EventListener);
+  if (handlers.onCompositionEnd) element.removeEventListener("compositionend",handlers.onCompositionEnd as EventListener);
+  setFieldComposing(element,false);
   if (handlers.onFocus) element.removeEventListener("focus", handlers.onFocus as EventListener, true);
   if (handlers.onBlur) element.removeEventListener("blur", handlers.onBlur as EventListener, true);
   if (typeof handlers.clearDocsTimer === "function") (handlers.clearDocsTimer as () => void)();
@@ -428,6 +453,7 @@ function recheckImmediately(adapter: FieldAdapter): void {
 }
 
 function scheduleCheck(adapter: FieldAdapter): void {
+  if(isFieldComposing(adapter.element)) return;
   if (activeAdapter === adapter) {
     overlay.clear();
     syncPanel("", []);
@@ -536,13 +562,22 @@ function scanForFields(root: ParentNode = document): void {
   for (const field of getSiteEditableFields(root)) {
     attachField(field);
   }
+  for(const host of root.querySelectorAll("*")) {
+    const shadow=host.shadowRoot;
+    if(!shadow) continue;
+    scanForFields(shadow);
+    if(!observedShadows.has(shadow)) {
+      observer.observe(shadow,{childList:true,subtree:true});
+      observedShadows.add(shadow);
+    }
+  }
 }
 
 document.addEventListener(
   "focusin",
   (event) => {
     if (!enabled) return;
-    const target = event.target;
+    const target = event.composedPath()[0] ?? event.target;
     if (!(target instanceof Element)) return;
 
     const editable = resolveSiteField(target);
@@ -580,6 +615,7 @@ function scheduleScanForFields(): void {
   }, 300);
 }
 
+const observedShadows=new WeakSet<ShadowRoot>();
 const observer = new MutationObserver((mutations) => {
   if (!enabled) return;
 
