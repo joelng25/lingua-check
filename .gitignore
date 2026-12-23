@@ -3,3 +3,7 @@ dist/
 release/
 .DS_Store
 *.log
+
+.npm-cache/
+npm-audit*.json
+npm-outdated.json

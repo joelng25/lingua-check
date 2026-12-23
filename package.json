@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-icons.mjs && tsc && vite build",
+    "build": "tsc && vite build",
     "package:store": "npm run build && node scripts/package-store.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "preview": "vite preview",
-    "test": "bun test tests"
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.28",
