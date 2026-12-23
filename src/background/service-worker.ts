@@ -9,22 +9,14 @@ import {
   clearPanelStateForTab,
   setPanelStateForTab,
 } from "../shared/panel-state";
-import { addIgnoredRule, addToPersonalDictionary, getSettings } from "../shared/storage";
+import { addIgnoredRule, addToPersonalDictionary, getSettings, isSiteDisabled } from "../shared/storage";
 import { recordCorrection } from "../shared/stats";
 import type { CheckRequest, CheckResponse, PanelState } from "../shared/types";
 
+let settingsVersion = 0;
 const cache = new Map<string, CheckResponse>();
 const tabCounts = new Map<number, number>();
 const BADGE_COLOR = "#e53935";
-
-function hashText(text: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `${text.length}:${hash >>> 0}`;
-}
 
 function setTabBadge(tabId: number, count: number): void {
   tabCounts.set(tabId, count);
@@ -53,7 +45,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     void (async () => {
       try {
+        const version = settingsVersion;
         const settings = await getSettings();
+        const hostname = sender.url ? new URL(sender.url).hostname : "";
+        if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
+        if (!request || typeof request.text !== "string" || request.text.length > 2500) throw new Error("Invalid check request");
         const apiUrl = settings.apiUrl || DEFAULT_API_URL;
         const checkLevel = settings.checkLevel || "picky";
 
@@ -68,7 +64,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
 
         const resolvedLanguage = autoResolution?.language ?? settings.language;
-        const cacheKey = `${apiUrl}:${resolvedLanguage}:${checkLevel}:${hashText(request.text)}`;
+        const cacheKey = `${apiUrl}:${resolvedLanguage}:${checkLevel}:${JSON.stringify([request.text, autoResolution?.preferredVariants])}`;
 
         if (cache.has(cacheKey)) {
           sendResponse(cache.get(cacheKey));
@@ -90,7 +86,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           matches: result.matches,
           detectedLanguage: result.detectedLanguage,
         };
-        cache.set(cacheKey, response);
+        if (version === settingsVersion) cache.set(cacheKey, response);
 
         if (cache.size > 40) {
           const firstKey = cache.keys().next().value;
@@ -208,8 +204,8 @@ chrome.commands.onCommand.addListener((command) => {
   });
 });
 
-chrome.storage.onChanged.addListener(() => {
-  cache.clear();
+chrome.storage.onChanged.addListener((_changes, areaName) => {
+  if (areaName === "sync") { settingsVersion += 1; cache.clear(); }
 });
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {
@@ -223,4 +219,9 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
     void chrome.action.setBadgeText({ tabId, text: "" });
     void clearPanelStateForTab(tabId);
   }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  tabCounts.delete(tabId);
+  void clearPanelStateForTab(tabId);
 });

@@ -1,3 +1,4 @@
+import { isSafeToCheck } from "../field-adapter";
 import { discordSiteAdapter } from "./discord";
 import { googleDocsSiteAdapter } from "./google-docs";
 import { genericSiteAdapter, getGenericFields } from "./generic";
@@ -42,7 +43,7 @@ export function getSiteEditableFields(root: ParentNode = document): HTMLElement[
 
   if (adapter.id === "google-docs") {
     const editor = root.querySelector(".kix-appview-editor");
-    return editor instanceof HTMLElement ? [editor] : [];
+    return editor instanceof HTMLElement && isSafeToCheck(editor) ? [editor] : [];
   }
 
   if (adapter.id === "generic") {
@@ -53,7 +54,8 @@ export function getSiteEditableFields(root: ParentNode = document): HTMLElement[
 }
 
 export function resolveSiteField(target: Element): HTMLElement | null {
-  return getSiteAdapter().resolveField(target);
+  const field = getSiteAdapter().resolveField(target);
+  return field && isSafeToCheck(field) ? field : null;
 }
 
 export { genericSiteAdapter, discordSiteAdapter, gmailSiteAdapter, googleDocsSiteAdapter, linkedinSiteAdapter, notionSiteAdapter, outlookSiteAdapter, redditSiteAdapter, slackSiteAdapter, teamsSiteAdapter, twitterSiteAdapter, whatsappSiteAdapter };

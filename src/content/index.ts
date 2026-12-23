@@ -17,7 +17,7 @@ import {
 const overlay = new OverlayManager();
 const debounceTimers = new WeakMap<FieldAdapter, number>();
 const activeFields = new Map<HTMLElement, FieldAdapter>();
-const ignoredOccurrences = new Set<string>();
+const ignoredOccurrences = new WeakMap<FieldAdapter, Set<string>>();
 const checkVersions = new WeakMap<FieldAdapter, number>();
 const fieldLanguages = new WeakMap<FieldAdapter, string>();
 
@@ -32,7 +32,7 @@ let settingsCache: Settings = {
   theme: "system",
   checkLevel: "picky",
 };
-let enabled = true;
+let enabled = false;
 let activeAdapter: FieldAdapter | null = null;
 let siteAdapter = getSiteAdapter();
 
@@ -47,7 +47,7 @@ async function bootstrap(): Promise<void> {
 void bootstrap();
 
 function applyMatch(match: GrammarMatch, replacement: string): void {
-  if (!activeAdapter) return;
+  if (!activeAdapter || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
   activeAdapter.applyReplacement(match.offset, match.length, replacement);
   void chrome.runtime.sendMessage({
     type: "RECORD_CORRECTION",
@@ -59,6 +59,7 @@ function applyMatch(match: GrammarMatch, replacement: string): void {
 function applyRawMatch(offset: number, length: number, replacement: string): void {
   if (!activeAdapter) return;
   const match = overlay.getMatches().find((item) => item.offset === offset && item.length === length);
+  if (!match || !enabled || !isSafeToCheck(activeAdapter.element) || !match.replacements.some(item => item.value === replacement)) return;
   activeAdapter.applyReplacement(offset, length, replacement);
   void chrome.runtime.sendMessage({
     type: "RECORD_CORRECTION",
@@ -93,7 +94,10 @@ overlay.setDictionaryHandler((match, word) => {
 });
 
 overlay.setIgnoreOccurrenceHandler((match) => {
-  ignoredOccurrences.add(matchOccurrenceKey(match));
+  if (!activeAdapter) return;
+  const occurrences = ignoredOccurrences.get(activeAdapter) ?? new Set<string>();
+  occurrences.add(matchOccurrenceKey(match));
+  ignoredOccurrences.set(activeAdapter, occurrences);
   if (activeAdapter) {
     void checkField(activeAdapter);
   }
@@ -171,7 +175,8 @@ document.addEventListener(
   true,
 );
 
-chrome.storage.onChanged.addListener(async () => {
+chrome.storage.onChanged.addListener(async (_changes, areaName) => {
+  if (areaName !== "sync") return;
   settingsCache = await getSettings();
   enabled = settingsCache.enabled && !isSiteDisabled(location.hostname, settingsCache.disabledSites);
   setNativeSpellcheckSuppressed(enabled);
@@ -187,6 +192,7 @@ chrome.storage.onChanged.addListener(async () => {
     return;
   }
 
+  scanForFields();
   for (const adapter of activeFields.values()) {
     void checkField(adapter);
   }
@@ -237,7 +243,7 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     if (adapter.kind === "googledocs") return;
 
     window.setTimeout(() => {
-      if (!isFieldFocused(adapter)) {
+      if (!isFieldFocused(adapter) && activeAdapter === adapter) {
         overlay.clear();
         updateBadge(0);
         syncPanel("", []);
@@ -271,6 +277,7 @@ function attachField(element: HTMLElement): FieldAdapter | null {
       characterData: true,
     });
     handlers.docsObserver = docsObserver;
+    handlers.clearDocsTimer = () => { if (docsMutationTimer !== null) window.clearTimeout(docsMutationTimer); };
 
     element.addEventListener("focus", onFocus, true);
     scheduleCheck(adapter);
@@ -287,11 +294,17 @@ function attachField(element: HTMLElement): FieldAdapter | null {
 
 function detachField(element: HTMLElement): void {
   const handlers = (element as HTMLElement & { __lcHandlers?: Record<string, EventListener | MutationObserver> }).__lcHandlers;
-  if (!handlers) return;
+  const adapter = activeFields.get(element);
+  if (adapter) {
+    window.clearTimeout(debounceTimers.get(adapter));
+    checkVersions.set(adapter, (checkVersions.get(adapter) ?? 0) + 1);
+  }
+  if (!handlers) { activeFields.delete(element); return; }
 
   if (handlers.onInput) element.removeEventListener("input", handlers.onInput as EventListener);
   if (handlers.onFocus) element.removeEventListener("focus", handlers.onFocus as EventListener, true);
   if (handlers.onBlur) element.removeEventListener("blur", handlers.onBlur as EventListener, true);
+  if (typeof handlers.clearDocsTimer === "function") (handlers.clearDocsTimer as () => void)();
   if (handlers.docsObserver instanceof MutationObserver) handlers.docsObserver.disconnect();
 
   delete (element as HTMLElement & { __lcHandlers?: object }).__lcHandlers;
@@ -299,6 +312,11 @@ function detachField(element: HTMLElement): void {
 }
 
 function scheduleCheck(adapter: FieldAdapter): void {
+  if (activeAdapter === adapter) {
+    overlay.clear();
+    syncPanel("", []);
+    updateBadge(0);
+  }
   checkVersions.set(adapter, (checkVersions.get(adapter) ?? 0) + 1);
   const existing = debounceTimers.get(adapter);
   if (existing) window.clearTimeout(existing);
@@ -340,7 +358,7 @@ function syncPanel(text: string, matches: GrammarMatch[]): void {
 async function checkField(adapter: FieldAdapter): Promise<void> {
   const version = (checkVersions.get(adapter) ?? 0) + 1;
   checkVersions.set(adapter, version);
-  if (!enabled || !isSafeToCheck(adapter.element)) return;
+  if (!enabled || !adapter.element.isConnected || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
   const scope = adapter.getCheckScope();
   const fullText = adapter.getText();
@@ -371,7 +389,7 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
         ...match,
         offset: match.offset + scope.baseOffset,
       }))
-      .filter((match) => !ignoredOccurrences.has(matchOccurrenceKey(match)));
+      .filter((match) => !ignoredOccurrences.get(adapter)?.has(matchOccurrenceKey(match)));
 
     if (response.detectedLanguage?.code) {
       fieldLanguages.set(adapter, response.detectedLanguage.code);
@@ -423,22 +441,29 @@ document.addEventListener(
 
 let scanTimer: number | null = null;
 
-function scheduleScanForFields(root: ParentNode = document): void {
+function scheduleScanForFields(): void {
   if (!enabled) return;
   if (scanTimer !== null) window.clearTimeout(scanTimer);
   scanTimer = window.setTimeout(() => {
     scanTimer = null;
-    scanForFields(root);
+    for (const [element] of activeFields) {
+      if (!element.isConnected) {
+        if (activeAdapter?.element === element) { activeAdapter = null; overlay.clear(); syncPanel("", []); updateBadge(0); }
+        detachField(element);
+      }
+    }
+    scanForFields();
   }, 300);
 }
 
 const observer = new MutationObserver((mutations) => {
   if (!enabled) return;
 
+  if (mutations.some(mutation => mutation.removedNodes.length > 0)) scheduleScanForFields();
   for (const mutation of mutations) {
     for (const node of mutation.addedNodes) {
       if (node instanceof HTMLElement) {
-        scheduleScanForFields(node);
+        scheduleScanForFields();
         return;
       }
     }

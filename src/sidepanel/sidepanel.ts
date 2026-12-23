@@ -38,7 +38,10 @@ function renderStats(matches: PanelMatchItem[]): void {
   for (const { label, count, color } of counts.values()) {
     const chip = document.createElement("span");
     chip.className = "stat-chip";
-    chip.innerHTML = `<span class="stat-dot" style="background:${color}"></span>${label}: ${count}`;
+    const dot = document.createElement("span");
+    dot.className = "stat-dot";
+    dot.style.background = color;
+    chip.append(dot, document.createTextNode(`${label}: ${count}`));
     statsEl.appendChild(chip);
   }
 }
@@ -102,7 +105,12 @@ function createMatchCard(match: PanelMatchItem): HTMLLIElement {
 
   const title = document.createElement("p");
   title.className = "match-snippet";
-  title.innerHTML = `<strong>“${escapeHtml(match.snippet)}”</strong><span class="match-sep"> — </span><span class="match-cat">${escapeHtml(category.label)}</span>`;
+  const snippet = document.createElement("strong");
+  snippet.textContent = `?${match.snippet}?`;
+  const categoryLabel = document.createElement("span");
+  categoryLabel.className = "match-cat";
+  categoryLabel.textContent = ` ? ${category.label}`;
+  title.append(snippet, categoryLabel);
   header.appendChild(title);
   item.appendChild(header);
 
@@ -153,14 +161,6 @@ function createMatchCard(match: PanelMatchItem): HTMLLIElement {
 
   item.appendChild(actions);
   return item;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 async function refresh(): Promise<void> {

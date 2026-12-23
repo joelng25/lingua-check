@@ -72,6 +72,8 @@ export function extractParagraphScope(text: string, cursor: number): CheckScope 
     end = Math.min(text.length, end + 120);
   }
 
+  if (clamped > start + PARAGRAPH_MAX) start = Math.max(start, clamped - Math.floor(PARAGRAPH_MAX / 2));
+
   return {
     text: text.slice(start, Math.min(end, start + PARAGRAPH_MAX)),
     baseOffset: start,
@@ -90,7 +92,7 @@ export function getPlainText(root: HTMLElement): string {
       if (node.tagName === "BR") {
         text += "\n";
       } else if (
-        (node.tagName === "DIV" || node.tagName === "P" || node.tagName === "LI") &&
+        (node.tagName === "DIV" || node.tagName === "P" || node.tagName === "LI" || node.tagName === "BLOCKQUOTE") &&
         node !== root &&
         node.previousSibling &&
         text.length > 0 &&
@@ -154,7 +156,7 @@ function findBlockBaseOffset(root: HTMLElement, block: HTMLElement): number {
       if (node.tagName === "BR") {
         offset += 1;
       } else if (
-        (node.tagName === "DIV" || node.tagName === "P" || node.tagName === "LI") &&
+        (node.tagName === "DIV" || node.tagName === "P" || node.tagName === "LI" || node.tagName === "BLOCKQUOTE") &&
         node !== root &&
         node.previousSibling &&
         offset > 0

@@ -42,16 +42,23 @@ export async function getPanelStateForTab(tabId: number): Promise<PanelState | n
   return map?.[tabId] ?? null;
 }
 
-export async function setPanelStateForTab(tabId: number, state: PanelState): Promise<void> {
-  const data = await chrome.storage.session.get(PANEL_STATE_KEY);
-  const map = (data[PANEL_STATE_KEY] as Record<number, PanelState> | undefined) ?? {};
-  map[tabId] = state;
-  await chrome.storage.session.set({ [PANEL_STATE_KEY]: map });
+// The worker is the sole writer; serialize read/modify/write across tabs.
+let pendingUpdate: Promise<void> = Promise.resolve();
+function updatePanelMap(update: (map: Record<number, PanelState>) => void): Promise<void> {
+  const operation = pendingUpdate.then(async () => {
+    const data = await chrome.storage.session.get(PANEL_STATE_KEY);
+    const map = (data[PANEL_STATE_KEY] as Record<number, PanelState> | undefined) ?? {};
+    update(map);
+    await chrome.storage.session.set({ [PANEL_STATE_KEY]: map });
+  });
+  pendingUpdate = operation.catch(() => {});
+  return operation;
 }
 
-export async function clearPanelStateForTab(tabId: number): Promise<void> {
-  const data = await chrome.storage.session.get(PANEL_STATE_KEY);
-  const map = (data[PANEL_STATE_KEY] as Record<number, PanelState> | undefined) ?? {};
-  delete map[tabId];
-  await chrome.storage.session.set({ [PANEL_STATE_KEY]: map });
+export function setPanelStateForTab(tabId: number, state: PanelState): Promise<void> {
+  return updatePanelMap(map => { map[tabId] = state; });
+}
+
+export function clearPanelStateForTab(tabId: number): Promise<void> {
+  return updatePanelMap(map => { delete map[tabId]; });
 }

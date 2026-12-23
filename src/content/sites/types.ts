@@ -1,3 +1,4 @@
+import { isSafeToCheck } from "../field-adapter";
 import type { FieldAdapter } from "../field-adapter";
 
 export interface SiteAdapter {
@@ -48,5 +49,5 @@ export function resolveFieldFromSelectors(
 }
 
 function isExcluded(element: HTMLElement, excludeSelectors: string[]): boolean {
-  return excludeSelectors.some((selector) => Boolean(element.closest(selector)));
+  return !isSafeToCheck(element) || excludeSelectors.some((selector) => Boolean(element.closest(selector)));
 }

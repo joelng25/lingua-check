@@ -115,7 +115,7 @@ export class OverlayManager {
     if (!target) return;
 
     target.classList.add(UNDERLINE_ACTIVE_CLASS);
-    target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center", inline: "nearest" });
 
     const match = this.matches.find(
       (item) => item.offset === offset && item.length === length,
@@ -240,7 +240,12 @@ export class OverlayManager {
     const category = getCategoryInfo(match.rule.category?.id, match.rule.category?.name);
     const categoryBadge = document.createElement("div");
     categoryBadge.className = "lc-tooltip-category";
-    categoryBadge.innerHTML = `<span class="lc-tooltip-dot" style="background:${category.color}"></span><span>${category.label}</span>`;
+    const categoryDot = document.createElement("span");
+    categoryDot.className = "lc-tooltip-dot";
+    categoryDot.style.background = category.color;
+    const categoryLabel = document.createElement("span");
+    categoryLabel.textContent = category.label;
+    categoryBadge.append(categoryDot, categoryLabel);
     this.tooltip.appendChild(categoryBadge);
 
     const message = document.createElement("p");

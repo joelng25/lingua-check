@@ -79,7 +79,11 @@ async function renderStats(): Promise<void> {
   for (const [category, count] of entries.slice(0, 8)) {
     const info = getCategoryInfo(category);
     const item = document.createElement("li");
-    item.innerHTML = `<span>${info.label}</span><strong>${count}</strong>`;
+    const label = document.createElement("span");
+    label.textContent = info.label;
+    const total = document.createElement("strong");
+    total.textContent = String(count);
+    item.append(label, total);
     statsList.appendChild(item);
   }
 }
@@ -192,7 +196,7 @@ async function init(): Promise<void> {
 
     await saveSettings({
       language: languageSelect.value,
-      debounceMs: Number(debounceInput.value) || 700,
+      debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 700)),
       personalDictionary,
       apiUrl,
       theme: themeSelect.value as "system" | "light" | "dark",

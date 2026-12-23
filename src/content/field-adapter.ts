@@ -50,7 +50,14 @@ function isTopLevelContentEditable(element: Element): element is HTMLElement {
 }
 
 export function isSafeToCheck(element: HTMLElement): boolean {
-  if (element.closest('[data-lingua-check-ignore], [data-sensitive], [data-private]')) return false;
+  if (element.closest('[data-lingua-check-ignore], [data-sensitive], [data-private], [aria-hidden="true"]')) return false;
+  if (element.querySelector('[data-lingua-check-ignore], [data-sensitive], [data-private], input[type="password"], [autocomplete^="cc-"]')) return false;
+  if ((element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && (element.disabled || element.readOnly)) return false;
+  for (const child of element.querySelectorAll("[autocomplete]")) {
+    if (/password|(?:^|\s)cc-|(?:^|\s)one-time-code(?:\s|$)/i.test(child.getAttribute("autocomplete") || "")) return false;
+  }
+  const identity = `${element.id} ${element.getAttribute("name") || ""}`;
+  if (/password|passwd|credit.?card|card.?number|cvc|cvv|iban|bank.?account|routing.?number|one.?time.?code/i.test(identity)) return false;
   const autocomplete = (element.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/);
   if (autocomplete.some(value => /password|^cc-|^one-time-code$/.test(value))) return false;
   if (element instanceof HTMLInputElement && !['text', ''].includes(element.type.toLowerCase())) return false;
@@ -102,6 +109,7 @@ function createInputAdapter(element: HTMLInputElement | HTMLTextAreaElement): Fi
     getCheckScope: () => getInputCheckScope(element),
     applyReplacement: (offset, length, replacement) => {
       const value = element.value;
+      if (!validRange(value, offset, length) || !isSafeToCheck(element)) return;
       const nextValue = value.slice(0, offset) + replacement + value.slice(offset + length);
       const cursor = offset + replacement.length;
 
@@ -145,6 +153,7 @@ function applyContentEditableReplacement(
   length: number,
   replacement: string,
 ): void {
+  if (!isSafeToCheck(element) || !validRange(getPlainText(element), offset, length)) return;
   element.focus();
 
   const { text, segments } = collectTextSegments(element);
@@ -171,8 +180,8 @@ function applyContentEditableReplacement(
   const node = document.createTextNode(replacement);
   range.insertNode(node);
 
-  // Normalize adjacent text nodes and place caret after the replacement.
-  node.parentNode?.normalize();
+  // Place the caret after the replacement.
+  // Keep the inserted Text attached until the caret has been positioned.
   const after = document.createRange();
   after.setStart(node, node.data.length);
   after.collapse(true);
@@ -406,7 +415,13 @@ function getInputMatchRects(
   range.setStart(textNode, match.offset);
   range.setEnd(textNode, end);
 
+  mirror.scrollTop = element.scrollTop;
+  mirror.scrollLeft = element.scrollLeft;
   const rects = Array.from(range.getClientRects());
   mirror.remove();
   return rects;
+}
+
+function validRange(text: string, offset: number, length: number): boolean {
+  return Number.isSafeInteger(offset) && Number.isSafeInteger(length) && offset >= 0 && length >= 0 && offset + length <= text.length;
 }
