@@ -7,3 +7,7 @@ release/
 .npm-cache/
 npm-audit*.json
 npm-outdated.json
+
+generated/
+public/dictionary-sources/
+public/licenses/

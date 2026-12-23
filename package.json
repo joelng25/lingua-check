@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run prepare:dictionaries && tsc && vite build",
     "package:store": "npm run build && node scripts/package-store.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "preview": "vite preview",
-    "test": "bun test tests",
-    "typecheck": "tsc --noEmit"
+    "test": "node scripts/prepare-dictionaries.mjs && bun test tests",
+    "typecheck": "npm run prepare:dictionaries && tsc --noEmit",
+    "prepare:dictionaries": "node scripts/prepare-dictionaries.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.28",
@@ -18,5 +19,11 @@
     "happy-dom": "^21.0.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.3"
+  },
+  "dependencies": {
+    "dictionary-ca": "3.0.0",
+    "dictionary-en": "4.0.0",
+    "dictionary-es": "4.0.0",
+    "typo-js": "2.0.0"
   }
 }

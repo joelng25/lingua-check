@@ -1,0 +1,35 @@
+LinguaCheck local spelling resources
+
+Typo.js 2.0.0, Christopher Finke and contributors: BSD-3-Clause.
+https://github.com/cfinke/Typo.js
+Full notice: licenses/typo-js-BSD.txt.
+
+dictionary-ca 3.0.0: Catalan dictionary from Softcatala/catalan-dict-tools.
+Offered under GPL-2.0-or-later OR LGPL-2.1-or-later; redistributed here
+under LGPL-2.1-or-later. Full terms: licenses/LGPL-2.1.txt.
+https://github.com/Softcatala/catalan-dict-tools
+
+dictionary-es 4.0.0: Spanish dictionary by Santiago Bosio and the rla-es
+contributors. Offered under GPL-3.0-or-later OR LGPL-3.0-or-later OR
+MPL-1.1-or-later; redistributed here under MPL-1.1.
+Full terms: licenses/MPL-1.1.txt.
+https://github.com/sbosio/rla-es
+
+dictionary-en 4.0.0: American English Hunspell dictionary derived from
+SCOWL, Kevin Atkinson and contributors, including Ispell/Geoff Kuenning
+and WordNet notices. See dictionary-sources/en/license for all original
+copyright, permission and disclaimer texts (MIT/BSD-style terms).
+https://wordlist.aspell.net/
+
+Dictionary packaging by Titus Wormer: MIT, licenses/dictionaries-MIT.txt.
+https://github.com/wooorm/dictionaries
+
+The extension package includes the unmodified original .aff and .dic
+files, their original license, readme and package version in
+dictionary-sources/{ca,es,en}/. The build also serializes these same
+UTF-8 strings as JavaScript data for local lazy imports. No dictionary
+content is modified. The complete corresponding dictionary source is
+included in every distributed package; no runtime downloads are needed.
+The project source contains the preparation script and exact versions
+in package.json and both lockfiles. Dictionary licenses cover those
+resources; they do not relicense unrelated extension code.
