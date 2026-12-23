@@ -1,10 +1,16 @@
-import { isCurrentCheck } from "../shared/check-version";
 import { matchOccurrenceKey } from "../shared/match-filters";
 import { toPanelMatchItems } from "../shared/panel-state";
 import { getSettings, isSiteDisabled } from "../shared/storage";
 import type { GrammarMatch, Settings } from "../shared/types";
+import { FieldCheckGate, type CheckTimers } from "./check-gate";
 import { createFieldAdapter, getFieldSelection, isSafeToCheck, type FieldAdapter } from "./field-adapter";
 import { OverlayManager } from "./overlay";
+import {
+  matchesAfterApply,
+  matchesAfterDroppingRule,
+  matchesAfterDroppingWord,
+  matchesAfterIgnoreOccurrence,
+} from "./overlay-matches";
 import { registerShortcuts } from "./shortcuts";
 import { setNativeSpellcheckSuppressed, suppressElementSpellcheck } from "./suppress-native-spellcheck";
 import {
@@ -15,12 +21,17 @@ import {
 } from "./sites/registry";
 
 const overlay = new OverlayManager();
-const debounceTimers = new WeakMap<FieldAdapter, number>();
+const checkGate = new FieldCheckGate();
+const checkTimers: CheckTimers = {
+  setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+  clearTimeout: (id) => window.clearTimeout(id),
+};
 const activeFields = new Map<HTMLElement, FieldAdapter>();
 const ignoredOccurrences = new WeakMap<FieldAdapter, Set<string>>();
-const checkVersions = new WeakMap<FieldAdapter, number>();
 const fieldLanguages = new WeakMap<FieldAdapter, string>();
 const matchOriginals = new WeakMap<FieldAdapter, Map<string, string>>();
+const settledApplyText = new WeakMap<FieldAdapter, string>();
+let ignoreApplyInput: FieldAdapter | null = null;
 
 let settingsCache: Settings = {
   enabled: true,
@@ -53,12 +64,7 @@ function applyMatch(match: GrammarMatch, replacement: string): void {
   if (!activeAdapter || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
   const expected = matchOriginals.get(activeAdapter)?.get(matchOccurrenceKey(match));
   if (!expected || activeAdapter.getText().slice(match.offset, match.offset + match.length) !== expected) return;
-  activeAdapter.applyReplacement(match.offset, match.length, replacement, expected);
-  void chrome.runtime.sendMessage({
-    type: "RECORD_CORRECTION",
-    payload: { categoryId: match.rule.category?.id ?? "UNKNOWN" },
-  });
-  void checkField(activeAdapter);
+  applyReplacementAndRefresh(activeAdapter, match, replacement, expected);
 }
 
 function applyRawMatch(offset: number, length: number, replacement: string): void {
@@ -71,12 +77,7 @@ function applyRawMatch(offset: number, length: number, replacement: string): voi
     if (!chosen || !match.replacements.some(item => item.value === chosen)) return;
     const expected = matchOriginals.get(activeAdapter!)?.get(matchOccurrenceKey(match));
     if (!expected || activeAdapter!.getText().slice(offset, offset + length) !== expected) return;
-    activeAdapter!.applyReplacement(offset, length, chosen, expected);
-    void chrome.runtime.sendMessage({
-      type: "RECORD_CORRECTION",
-      payload: { categoryId: match.rule.category?.id ?? "UNKNOWN" },
-    });
-    void checkField(activeAdapter!);
+    applyReplacementAndRefresh(activeAdapter!, match, chosen, expected);
   })();
 }
 
@@ -92,11 +93,20 @@ overlay.setSuggestHandler(async (match) => {
     return [];
   }
 });
-overlay.setIgnoreSiteWordHandler((_match,word) => {
-  void chrome.runtime.sendMessage({type:"IGNORE_SITE_WORD",payload:{word}}).then(() => {if(activeAdapter) void checkField(activeAdapter);});
+overlay.setIgnoreSiteWordHandler((_match, word) => {
+  if (!activeAdapter) return;
+  checkGate.beginImmediate(activeAdapter, checkTimers);
+  paintMatches(activeAdapter, matchesAfterDroppingWord(overlay.getMatches(), activeAdapter.getText(), word));
+  void chrome.runtime.sendMessage({ type: "IGNORE_SITE_WORD", payload: { word } }).then(() => {
+    if (activeAdapter) recheckImmediately(activeAdapter);
+  });
 });
 
 overlay.setDictionaryHandler((match, word) => {
+  if (activeAdapter) {
+    checkGate.beginImmediate(activeAdapter, checkTimers);
+    paintMatches(activeAdapter, matchesAfterDroppingWord(overlay.getMatches(), activeAdapter.getText(), word));
+  }
   void (async () => {
     try {
       await chrome.runtime.sendMessage({
@@ -109,7 +119,7 @@ overlay.setDictionaryHandler((match, word) => {
       );
 
       if (activeAdapter) {
-        void checkField(activeAdapter);
+        recheckImmediately(activeAdapter);
       }
     } catch {
       // Extension context may be invalidated during reload.
@@ -124,12 +134,16 @@ overlay.setIgnoreOccurrenceHandler((match) => {
   const occurrences = ignoredOccurrences.get(activeAdapter) ?? new Set<string>();
   occurrences.add(matchOccurrenceKey(match));
   ignoredOccurrences.set(activeAdapter, occurrences);
-  if (activeAdapter) {
-    void checkField(activeAdapter);
-  }
+  checkGate.beginImmediate(activeAdapter, checkTimers);
+  paintMatches(activeAdapter, matchesAfterIgnoreOccurrence(overlay.getMatches(), match));
+  recheckImmediately(activeAdapter);
 });
 
 overlay.setIgnoreRuleHandler((match) => {
+  if (activeAdapter) {
+    checkGate.beginImmediate(activeAdapter, checkTimers);
+    paintMatches(activeAdapter, matchesAfterDroppingRule(overlay.getMatches(), match.rule.id));
+  }
   void (async () => {
     try {
       await chrome.runtime.sendMessage({
@@ -142,7 +156,7 @@ overlay.setIgnoreRuleHandler((match) => {
       );
 
       if (activeAdapter) {
-        void checkField(activeAdapter);
+        recheckImmediately(activeAdapter);
       }
     } catch {
       // Extension context may be invalidated during reload.
@@ -262,9 +276,15 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     return adapter;
   }
 
-  const onInput = () => scheduleCheck(adapter);
+  const onInput = () => {
+    if (ignoreApplyInput === adapter || settledApplyText.get(adapter) === adapter.getText()) return;
+    settledApplyText.delete(adapter);
+    scheduleCheck(adapter);
+  };
   const onFocus = () => {
     activeAdapter = adapter;
+    if (ignoreApplyInput === adapter) return;
+    if (settledApplyText.get(adapter) === adapter.getText() && overlay.getActiveField() === adapter) return;
     scheduleCheck(adapter);
   };
   const onBlur = () => {
@@ -296,6 +316,8 @@ function attachField(element: HTMLElement): FieldAdapter | null {
       if (docsMutationTimer !== null) window.clearTimeout(docsMutationTimer);
       docsMutationTimer = window.setTimeout(() => {
         docsMutationTimer = null;
+        if (ignoreApplyInput === adapter || settledApplyText.get(adapter) === adapter.getText()) return;
+        settledApplyText.delete(adapter);
         scheduleCheck(adapter);
       }, settingsCache.debounceMs);
     });
@@ -324,8 +346,7 @@ function detachField(element: HTMLElement): void {
   const handlers = (element as HTMLElement & { __lcHandlers?: Record<string, EventListener | MutationObserver> }).__lcHandlers;
   const adapter = activeFields.get(element);
   if (adapter) {
-    window.clearTimeout(debounceTimers.get(adapter));
-    checkVersions.set(adapter, (checkVersions.get(adapter) ?? 0) + 1);
+    checkGate.beginImmediate(adapter, checkTimers);
   }
   if (!handlers) { activeFields.delete(element); return; }
 
@@ -339,21 +360,59 @@ function detachField(element: HTMLElement): void {
   activeFields.delete(element);
 }
 
+function applyReplacementAndRefresh(
+  adapter: FieldAdapter,
+  match: GrammarMatch,
+  replacement: string,
+  expected: string,
+): void {
+  const before = adapter.getText();
+  ignoreApplyInput = adapter;
+  try {
+    adapter.applyReplacement(match.offset, match.length, replacement, expected);
+  } finally {
+    ignoreApplyInput = null;
+  }
+  const after = adapter.getText();
+  if (after === before) return;
+
+  settledApplyText.set(adapter, after);
+  const remaining = matchesAfterApply(overlay.getMatches(), match, replacement.length);
+  paintMatches(adapter, remaining);
+  void chrome.runtime.sendMessage({
+    type: "RECORD_CORRECTION",
+    payload: { categoryId: match.rule.category?.id ?? "UNKNOWN" },
+  });
+  recheckImmediately(adapter);
+}
+
+function paintMatches(adapter: FieldAdapter, matches: GrammarMatch[]): void {
+  const text = adapter.getText();
+  matchOriginals.set(
+    adapter,
+    new Map(matches.map((item) => [matchOccurrenceKey(item), text.slice(item.offset, item.offset + item.length)])),
+  );
+  if (!isFieldFocused(adapter) && activeAdapter !== adapter) return;
+  activeAdapter = adapter;
+  overlay.render(adapter, matches);
+  updateBadge(matches.length);
+  syncPanel(text, matches);
+}
+
+function recheckImmediately(adapter: FieldAdapter): void {
+  checkGate.beginImmediate(adapter, checkTimers);
+  void checkField(adapter);
+}
+
 function scheduleCheck(adapter: FieldAdapter): void {
   if (activeAdapter === adapter) {
     overlay.clear();
     syncPanel("", []);
     updateBadge(0);
   }
-  checkVersions.set(adapter, (checkVersions.get(adapter) ?? 0) + 1);
-  const existing = debounceTimers.get(adapter);
-  if (existing) window.clearTimeout(existing);
-
-  const timer = window.setTimeout(() => {
+  checkGate.schedule(adapter, settingsCache.debounceMs, () => {
     void checkField(adapter);
-  }, settingsCache.debounceMs);
-
-  debounceTimers.set(adapter, timer);
+  }, checkTimers);
 }
 
 function updateBadge(count: number): void {
@@ -384,8 +443,7 @@ function syncPanel(text: string, matches: GrammarMatch[]): void {
 }
 
 async function checkField(adapter: FieldAdapter): Promise<void> {
-  const version = (checkVersions.get(adapter) ?? 0) + 1;
-  checkVersions.set(adapter, version);
+  const version = checkGate.bump(adapter);
   if (!enabled || !adapter.element.isConnected || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
   const scope = adapter.getCheckScope();
@@ -408,16 +466,21 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
       },
     });
 
-    if (!response?.ok || !enabled || !isCurrentCheck(version, checkVersions.get(adapter), fullText, adapter.getText()) ||
+    if (!response?.ok || !enabled || !checkGate.isCurrent(adapter, version, fullText, adapter.getText()) ||
         !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
     const rawMatches = (response.matches ?? []) as GrammarMatch[];
-    const matches = rawMatches
+    const scoped = rawMatches
       .map((match) => ({
         ...match,
         offset: match.offset + scope.baseOffset,
       }))
       .filter((match) => !ignoredOccurrences.get(adapter)?.has(matchOccurrenceKey(match)));
+    const scopeEnd = scope.baseOffset + scope.text.length;
+    const preserved = overlay.getActiveField() === adapter
+      ? overlay.getMatches().filter((match) => match.offset + match.length <= scope.baseOffset || match.offset >= scopeEnd)
+      : [];
+    const matches = [...preserved, ...scoped].sort((left, right) => left.offset - right.offset);
     matchOriginals.set(adapter, new Map(matches.map((match) => [matchOccurrenceKey(match), (fullText || scope.text).slice(match.offset, match.offset + match.length)])));
 
     if (response.detectedLanguage?.code) {
