@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-23",
+  "base": "25e88b95c39e8b14a21e5646b651975e4832ba6a",
+  "packageVersion": "2.0.0",
+  "browserMethod": "Three new isolated Chrome profiles per source, same smoke-local.mjs, no concurrent benchmark. Cold includes offscreen/worker startup. Warm is the immediate next check, not a cached result.",
+  "before": [
+    {
+      "source": "quality-baseline-browser",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 217.90000000037253,
+        "es": 57.5,
+        "en-US": 42
+      },
+      "warmMs": {
+        "ca": 2.2000000001862645,
+        "es": 2.300000000745058,
+        "en-US": 2.2000000001862645
+      },
+      "retainedWorkerBytes": 33193612,
+      "httpRequests": [],
+      "pageErrors": []
+    },
+    {
+      "source": "quality-baseline-2",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 229.5,
+        "es": 57.299999999813735,
+        "en-US": 37.700000000186265
+      },
+      "warmMs": {
+        "ca": 3,
+        "es": 2.5,
+        "en-US": 2.2999999998137355
+      },
+      "retainedWorkerBytes": 33193072,
+      "httpRequests": [],
+      "pageErrors": []
+    },
+    {
+      "source": "quality-baseline-3",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 239.6000000005588,
+        "es": 56,
+        "en-US": 42
+      },
+      "warmMs": {
+        "ca": 2.8999999994412065,
+        "es": 2.2999999998137355,
+        "en-US": 2.3999999994412065
+      },
+      "retainedWorkerBytes": 33193228,
+      "httpRequests": [],
+      "pageErrors": []
+    }
+  ],
+  "after": [
+    {
+      "source": "quality-after-1",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 153.59999999962747,
+        "es": 71.19999999925494,
+        "en-US": 41.59999999962747
+      },
+      "warmMs": {
+        "ca": 1.699999999254942,
+        "es": 2.5,
+        "en-US": 2.6000000005587935
+      },
+      "retainedWorkerBytes": 21531652,
+      "httpRequests": [],
+      "pageErrors": []
+    },
+    {
+      "source": "quality-after-2",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 129.90000000037253,
+        "es": 58.60000000055879,
+        "en-US": 37.299999999813735
+      },
+      "warmMs": {
+        "ca": 1.599999999627471,
+        "es": 3.199999999254942,
+        "en-US": 2.2000000001862645
+      },
+      "retainedWorkerBytes": 21532248,
+      "httpRequests": [],
+      "pageErrors": []
+    },
+    {
+      "source": "quality-after-3",
+      "browser": "158.0.8127.88",
+      "coldMs": {
+        "ca": 138.20000000018626,
+        "es": 59.10000000055879,
+        "en-US": 38.30000000074506
+      },
+      "warmMs": {
+        "ca": 1.7000000001862645,
+        "es": 2.5,
+        "en-US": 2.8999999994412065
+      },
+      "retainedWorkerBytes": 21531524,
+      "httpRequests": [],
+      "pageErrors": []
+    }
+  ],
+  "medians": {
+    "before": {
+      "coldMs": {
+        "ca": 229.5,
+        "es": 57.299999999813735,
+        "en-US": 42
+      },
+      "warmMs": {
+        "ca": 2.8999999994412065,
+        "es": 2.300000000745058,
+        "en-US": 2.2999999998137355
+      },
+      "retainedWorkerBytes": 33193228
+    },
+    "after": {
+      "coldMs": {
+        "ca": 138.20000000018626,
+        "es": 59.10000000055879,
+        "en-US": 38.30000000074506
+      },
+      "warmMs": {
+        "ca": 1.699999999254942,
+        "es": 2.5,
+        "en-US": 2.6000000005587935
+      },
+      "retainedWorkerBytes": 21531652
+    }
+  },
+  "benchmarkMethod": "Bun, all dictionaries warm, 11 repetitions per corpus, raw dictionary loader on both sources; max includes first suggestion generation and later iterations use memoization.",
+  "benchmarkBefore": {
+    "runtime": "1.5.0",
+    "iterations": 11,
+    "warmParagraph": {
+      "medianMs": 0.04989999999997963,
+      "maxMs": 0.3009999999999877,
+      "matches": 16,
+      "utf16": 256
+    },
+    "unknownWithoutSuggestions": {
+      "medianMs": 0.15100000000001046,
+      "maxMs": 0.2565000000000168,
+      "matches": 30,
+      "utf16": 479
+    },
+    "unknownWithSuggestions": {
+      "medianMs": 0.18990000000007967,
+      "maxMs": 1661.5678,
+      "matches": 30,
+      "utf16": 479
+    },
+    "longSuggestion": {
+      "word": "electroencefalogràficamenx",
+      "ms": 0.11760000000001014,
+      "suggestions": []
+    }
+  },
+  "benchmarkAfter": {
+    "runtime": "1.5.0",
+    "iterations": 11,
+    "warmParagraph": {
+      "medianMs": 0.06110000000001037,
+      "maxMs": 0.5664999999999907,
+      "matches": 16,
+      "utf16": 256
+    },
+    "unknownWithoutSuggestions": {
+      "medianMs": 0.193300000000022,
+      "maxMs": 2.6410999999999945,
+      "matches": 80,
+      "utf16": 479
+    },
+    "unknownWithSuggestions": {
+      "medianMs": 0.1974999999999909,
+      "maxMs": 421.89009999999996,
+      "matches": 80,
+      "utf16": 479
+    },
+    "longSuggestion": {
+      "word": "electroencefalogràficamenx",
+      "ms": 7.727699999999999,
+      "suggestions": [
+        "electroencefalogràficament"
+      ]
+    }
+  },
+  "browserCompatibility": {
+    "browser": "158.0.8127.88",
+    "checks": [
+      "textarea correction and native undo",
+      "contenteditable replacement, formatting and native undo",
+      "synthetic IME composition pauses and resumes checks",
+      "keyboard dialog, accessible names, live status and Escape focus",
+      "open Shadow DOM discovery/correction and private-host exclusion",
+      "iframe exclusion (support not claimed)",
+      "mail.google.com: local selector fixture correction (not the live service)",
+      "github.com: local selector fixture correction (not the live service)",
+      "Docs annotation fixture, read-only review and ignored forged MAIN command"
+    ],
+    "requests": [
+      {
+        "url": "https://linguacheck.test/quality",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://mail.google.com/mail/u/0/",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://github.com/linguacheck/fixture/issues/new",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://docs.google.com/document/d/fixture/edit",
+        "method": "GET",
+        "body": null
+      }
+    ],
+    "unexpected": [],
+    "errors": [],
+    "dialogTree": "- dialog \"Sugerencias de LinguaCheck\":\n  - text: Ortografía\n  - paragraph: \"Revisa la ortografía de: helo\"\n  - paragraph: \"Revisa la ortografía de: helo\"\n  - button \"hello\"\n  - button \"helot\"\n  - button \"halo\"\n  - button \"held\"\n  - button \"hale\"\n  - paragraph: ← → elegir · Enter aplicar · Esc cerrar\n  - button \"Añadir al diccionario\"\n  - button \"Ignorar palabra en este sitio\"\n  - button \"Ignorar\"\n  - button \"Ignorar regla\"",
+    "limitations": [
+      "Gmail/GitHub/Docs use intercepted local fixtures, not authenticated live services",
+      "IME events are synthetic; no OS IME or screen reader was operated",
+      "No closed Shadow DOM or general iframe support"
+    ]
+  },
+  "package": {
+    "Version": "2.0.0",
+    "Bytes": 2457388,
+    "Entries": 53,
+    "CSP": "script-src 'self'; object-src 'self'; worker-src 'self'; connect-src 'none'",
+    "Sources": "ca/es/en originals present",
+    "SHA256": "C558E8A765CF3BB569F9227D4E338B622B2E4857F6026D5156DA7E314D976500"
+  },
+  "checks": {
+    "tests": 109,
+    "testFailures": 0,
+    "typecheck": "passed",
+    "build": "passed",
+    "packageStore": "passed",
+    "ci": "not run; local checks only"
+  }
+}

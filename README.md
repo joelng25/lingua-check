@@ -11,16 +11,22 @@ currently Spanish; checking supports `ca`, `es` and `en-US`.
 ## What it checks
 
 - Dictionary spelling, with up to five suggestions per unknown word.
-- Adjacent repeated words and double spaces (preserving line indentation).
+- Adjacent repeated words (excluding ambiguous `can can`, `had had`, `that that`
+  and ca/es `que que`) and double spaces (preserving line indentation).
 - Lowercase after sentence punctuation, with a few abbreviation exclusions.
 - Missing Spanish opening `¿` / `¡` (a suggested insertion, not clause parsing).
-- Catalan `de el → del`, `a el → al`, `per el → pel`; Spanish `de el → del`.
-- Catalan apostrophes before four masculine nouns: amic, avi, home, arbre.
+- Catalan singular/plural preposition contractions, `ca el/en`; Spanish `de el`
+  and `a el`, with proper-name exceptions.
+- Catalan apostrophes before a finite list of common nouns, including feminine
+  forms and stress/consonantal-i exceptions; `gracies → gràcies`.
+- Basic ca/es gender/number and English demonstrative/verb number agreement,
+  with an explicit noun/adjective vocabulary and conservative subject contexts.
 
 These are suggestions to review. Quoted text, names, abbreviations, code and valid
-repetitions can produce false positives. Agreement, meaning, advanced grammar,
-style and rewriting are not implemented. See [AUDIT-LOCAL.md](AUDIT-LOCAL.md) for
-sample results and the differences from the previous engine.
+repetitions can produce false positives. Agreement coverage is deliberately
+limited; meaning, advanced grammar, style and rewriting are not implemented.
+See [QUALITY-2.1.md](QUALITY-2.1.md) for current changes, measurements and limits;
+[AUDIT-LOCAL.md](AUDIT-LOCAL.md) records historical engine snapshots.
 
 Underlines, tooltips, the side panel, `Ctrl+.` / `Cmd+.`, personal dictionary,
 ignored rules, per-site ignored words, per-site disable, themes and local
@@ -49,7 +55,7 @@ previous provider retention are outside this migration's control.
 The background keeps up to 40 recent scopes/results in memory; the side panel
 keeps previews/snippets in `chrome.storage.session`, cleared on navigation/tab
 close and by Chrome session lifecycle. Dictionaries stay loaded while the worker
-lives; suggestion memoization is cleared after each check. Local storage is not
+lives; bounded word/suggestion caches also live there. Local storage is not
 application-level encrypted. Exporting a dictionary creates a local text file.
 
 There is no remote engine, server-test command, server URL setting or runtime
@@ -93,6 +99,12 @@ Testing using a separately installed Playwright. Set `PLAYWRIGHT_MODULE` and
 `CHROME_PATH` if needed; it uses only an isolated `.npm-cache` profile and synthetic
 text. It writes timing/heap evidence to `release/local-browser-smoke.json`.
 `bun run scripts/sample-local.ts` writes the sample corpus to `release/local-samples.json`.
+`bun run scripts/benchmark-quality.ts` measures warm throughput and long-word
+suggestions; an optional source-root argument allows comparison against main.
+`node scripts/smoke-quality.mjs` uses the same optional browser setup as
+`smoke-local.mjs`, testing undo, keyboard accessibility, synthetic IME, open
+Shadow DOM and intercepted local Gmail/GitHub/Docs fixtures. These fixtures do
+not verify the authenticated services or operate an actual screen reader.
 
 `npm run build` first generates dictionary data and redistribution files from
 installed packages. `generated/` and `public/dictionary-sources/` are ignored, never
@@ -119,19 +131,34 @@ changed settings are discarded. Settings changes clear the background cache.
 local processing. Legacy remote settings are erased by `src/shared/storage.ts`.
 
 Local language detection is a small word/character heuristic, not a statistical
-model. Short/ambiguous text defaults to English; choose a language manually when
-needed. Dictionaries load on first use and are reused. Spelling is capped at
-30 unknown tokens per scope; tokens shorter than two or longer than 40 UTF-16
-units are skipped, and unknown tokens longer than 24 receive no suggestions.
+model. Manual language selection is authoritative; Auto keeps the last language
+of that field when evidence is ambiguous (English for a new field). Spelling
+accepts exact foreign dictionary forms without switching the rule language.
+Dictionaries load on first use and are reused; foreign dictionaries load only
+after a primary-language unknown word. Catalan parser state is prepared and
+gzip-compressed during the build, then restored from a local byte stream. Its
+format is tied to pinned Typo.js 2.0.0; upgrades require reviewing the codec and
+parity tests. Original dictionary sources remain in the ZIP.
+All unknown tokens in the bounded scope can be marked. Tokens shorter than two
+or longer than 128 UTF-16 units are skipped. Longer words get single-edit
+suggestions; distance-two expansion is restricted to shorter words. Direct
+engine checks eagerly suggest for at most eight unique unknowns; the extension
+uses deferred suggestions on demand for any marked word.
 A stalled/crashed worker returns an error after at most 20 seconds and restarts
 on demand. A check error does not mean the text is correct.
 
 The generic adapter supports normal inputs, textareas and contenteditable.
 Site adapters include Gmail, Google Docs, LinkedIn, X, Slack, Reddit, Discord,
 WhatsApp, Teams, Outlook and Notion. Presence of an adapter does not prove full
-compatibility. Google Docs' existing MAIN-world bridge, rich editor undo/selection,
-layout, IME and real site flows still need manual verification. General iframes
-and website Shadow DOM are not traversed. See the historical [AUDIT.md](AUDIT.md).
+compatibility. Google Docs is review-only: the MAIN script only requests canvas
+annotations; coordinate-based replacement, synthetic keys, activation patching
+and menu-setting automation were removed. Annotation completeness/layout and
+live site behavior remain unverified. Open Shadow DOM is discovered and observes
+host privacy exclusions. Closed roots and general iframes remain unsupported.
+IME composition pauses checks and application. Native Chromium insertion keeps
+undo for textarea/rich editors in the browser fixture; a DOM fallback cannot
+guarantee editor-specific undo. Real input methods, screen readers and live site
+flows still require manual verification. See [QUALITY-2.1.md](QUALITY-2.1.md).
 
 To add a site adapter, follow `src/content/sites/types.ts` and register it in
 `registry.ts`. Always apply common sensitive-field eligibility checks during

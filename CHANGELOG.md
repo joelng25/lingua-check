@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — local quality work (package remains 2.0.0)
+
+- Add conservative ca/es/en agreement rules, more Catalan apostrophes and contractions, and the `gracies → gràcies` suggestion.
+- Preserve ambiguous/manual language choices and accept correct foreign dictionary forms. Exclude ambiguous grammatical repetitions.
+- Check beyond 30 unknown tokens, offer bounded long-word suggestions, and prepare/compress the Catalan dictionary at build time.
+- Pause checks/corrections during IME; discover open Shadow DOM with host privacy checks; preserve native Chromium undo and keyboard dialog focus.
+- Make Google Docs review-only and reduce MAIN to annotation setup, removing coordinate-based deletion and activation/menu manipulation. General iframes and closed Shadow DOM remain unsupported.
+- Keep the local-only CSP, permissions, dependencies and version unchanged. See [QUALITY-2.1.md](QUALITY-2.1.md) for verification and measured limits.
+
 ## 2.0.0 — prepared, not published
 
 - Release the bundled Hunspell/Typo.js spelling engine for Catalan, Spanish and US English, with a limited set of basic writing rules. This is narrower than a full remote grammar checker.

@@ -21,7 +21,7 @@ During an upgrade, old Chrome sync settings may be read once to preserve user pr
 | activeTab | Reads the active tab URL after a toolbar action to enable or disable checking for that site and associate the side panel with the current tab. It is not used to upload browsing history. |
 | offscreen | Hosts a packaged offscreen extension document with the dedicated spelling worker so dictionary initialization and suggestion generation do not block the website. It uses runtime messaging with the background script. |
 | Content scripts on all_urls | Locates supported editable fields and renders local underlines and suggestions in the top-level page. Recognized sensitive, private, disabled and readonly fields are excluded. This broad page access provides the extension's core cross-site function, not an external network endpoint. |
-| Google Docs MAIN-world bridge | The existing packaged adapter enables access to editor text where that editor supports it; it does not load external code or guarantee that all Google Docs interfaces work. |
+| Google Docs MAIN-world bridge | Requests accessible canvas annotations for local review only. It accepts no replacement commands, simulates no editing keys, changes no editor menus and loads no external code. Annotation availability and full Google Docs compatibility are not guaranteed. |
 
 No hi ha `tabs`, `host_permissions` d'API ni `optional_host_permissions` de servidors. Els content scripts continuen declarant accés ampli a pàgines: no diguis que l'extensió no té accés al contingut web.
 

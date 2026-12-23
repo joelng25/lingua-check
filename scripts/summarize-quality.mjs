@@ -1,0 +1,20 @@
+import {readFile,writeFile,stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const json=async name=>JSON.parse((await readFile(`release/${name}.json`,'utf8')).replace(/^\uFEFF/,''));
+const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+const runs=async names=>Promise.all(names.map(async name=>{
+ const data=await json(name);
+ return {source:name,browser:data.browser,coldMs:Object.fromEntries(data.timings.map(t=>[t.language,t.ms])),warmMs:Object.fromEntries(data.warmTimings.map(t=>[t.language,t.ms])),retainedWorkerBytes:data.workerHeapAfterGC.usedSize,httpRequests:data.blockedNetworkRequests,pageErrors:data.pageErrors};
+}));
+const before=await runs(['quality-baseline-browser','quality-baseline-2','quality-baseline-3']);
+const after=await runs(['quality-after-1','quality-after-2','quality-after-3']);
+const summary=values=>({coldMs:Object.fromEntries(['ca','es','en-US'].map(lang=>[lang,median(values.map(v=>v.coldMs[lang]))])),warmMs:Object.fromEntries(['ca','es','en-US'].map(lang=>[lang,median(values.map(v=>v.warmMs[lang]))])),retainedWorkerBytes:median(values.map(v=>v.retainedWorkerBytes))});
+const benchmarkBefore=await json('quality-benchmark-before'),benchmarkAfter=await json('quality-benchmark-after');
+delete benchmarkBefore.sourceRoot;delete benchmarkAfter.sourceRoot;
+const packageReport=await json('quality-package');
+const zip=await readFile('release/lingua-check-v2.0.0.zip');
+if(packageReport.Bytes!==(await stat('release/lingua-check-v2.0.0.zip')).size || packageReport.SHA256.toLowerCase()!==createHash('sha256').update(zip).digest('hex')) throw new Error('Refresh ZIP inspection before summarizing');
+const evidence={date:'2026-12-23',base:execFileSync('git',['rev-parse','main'],{encoding:'utf8'}).trim(),packageVersion:'2.0.0',browserMethod:'Three new isolated Chrome profiles per source, same smoke-local.mjs, no concurrent benchmark. Cold includes offscreen/worker startup. Warm is the immediate next check, not a cached result.',before,after,medians:{before:summary(before),after:summary(after)},benchmarkMethod:'Bun, all dictionaries warm, 11 repetitions per corpus, raw dictionary loader on both sources; max includes first suggestion generation and later iterations use memoization.',benchmarkBefore,benchmarkAfter,browserCompatibility:await json('quality-browser'),package:packageReport,checks:{tests:109,testFailures:0,typecheck:'passed',build:'passed',packageStore:'passed',ci:'not run; local checks only'}};
+await writeFile('docs/quality-evidence.json',JSON.stringify(evidence,null,2)+'\n');
+console.log(JSON.stringify({medians:evidence.medians,benchmarkBefore,benchmarkAfter,package:evidence.package},null,2));
