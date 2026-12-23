@@ -6,7 +6,8 @@ no Rails, OAuth, account, AI model or backend is needed for local checking.
 
 Version 2.0.0 replaces the automatic public LanguageTool API with bundled Hunspell
 resources and Typo.js. Remote checking and its optional server permissions are removed. Grammar coverage is narrower than LanguageTool. The UI is
-currently Spanish; checking supports `ca`, `es` and `en-US`.
+available in Catalan, Spanish and English, independently of the checking
+language (`ca`, `es` and `en-US`).
 
 ## What it checks
 
@@ -19,18 +20,29 @@ currently Spanish; checking supports `ca`, `es` and `en-US`.
   and `a el`, with proper-name exceptions.
 - Catalan apostrophes before a finite list of common nouns, including feminine
   forms and stress/consonantal-i exceptions; `gracies → gràcies`.
-- Basic ca/es gender/number and English demonstrative/verb number agreement,
-  with an explicit noun/adjective vocabulary and conservative subject contexts.
+- Ca/es gender/number and English number agreement, with a curated morphological
+  lexicon, irregular plurals, common genders, invariant adjectives and finite
+  pronoun/verb paradigms. Conservative subject contexts avoid PP/coordination
+  mistakes; unrecognized or ambiguous analyses are left for review.
+- Suggestions ranked by original curated usage tiers, accents, QWERTY proximity
+  and a bounded local collocation list; common joined words can be split.
+- URLs, email addresses, inline/fenced code and Markdown destinations are excluded.
 
 These are suggestions to review. Quoted text, names, abbreviations, code and valid
 repetitions can produce false positives. Agreement coverage is deliberately
 limited; meaning, advanced grammar, style and rewriting are not implemented.
-See [QUALITY-2.1.md](QUALITY-2.1.md) for current changes, measurements and limits;
+See [QUALITY-COMPLETE.md](QUALITY-COMPLETE.md) for current changes, evidence and
+remaining manual validation; [QUALITY-2.1.md](QUALITY-2.1.md) records the first
+quality iteration and its measurements;
 [AUDIT-LOCAL.md](AUDIT-LOCAL.md) records historical engine snapshots.
 
 Underlines, tooltips, the side panel, `Ctrl+.` / `Cmd+.`, personal dictionary,
 ignored rules, per-site ignored words, per-site disable, themes and local
 correction counts remain available. Clear site-specific ignored words in Options.
+Suggestions distinguish high confidence from context review and explain known
+agreement evidence. Pause a field for 15 minutes from its suggestion dialog;
+resume early using the page button. Field pauses are session-only and persist no
+prose, selectors or URLs.
 
 ## Privacy in practice
 
@@ -89,7 +101,17 @@ bun install --frozen-lockfile
 bun run test
 bun run typecheck
 bun run build
+bun run scripts/evaluate-corpus.ts
+bun run package:store
+node scripts/check-package-privacy.mjs
 ```
+
+CI also installs pinned Playwright into an isolated ignored tools directory,
+downloads Chromium, runs both extension smokes and checks browser budgets:
+2,000 ms cold, 100 ms warm p95 (20 uncached samples/language), 80 MiB retained
+worker heap. These are regression ceilings for shared CI runners, not promises
+of user-visible latency. Reports are uploaded as artifacts even on failure.
+No browser tooling is added to the extension's runtime dependencies.
 
 There is no configured linter or static security scanner; do not report those as
 passing. Tests use Bun and happy-dom, with mocked Chrome messaging/storage and
@@ -105,6 +127,14 @@ suggestions; an optional source-root argument allows comparison against main.
 `smoke-local.mjs`, testing undo, keyboard accessibility, synthetic IME, open
 Shadow DOM and intercepted local Gmail/GitHub/Docs fixtures. These fixtures do
 not verify the authenticated services or operate an actual screen reader.
+`bun run scripts/evaluate-corpus.ts` evaluates an original labelled controlled
+corpus, with precision/recall per language and rule and expected corrections.
+It is a regression set, not a representative human corpus or a product accuracy
+claim. `node scripts/check-package-privacy.mjs` rejects relaxed/duplicate CSP
+directives and unexpected permissions in source and build manifests.
+`node scripts/check-browser-budgets.mjs` checks the latest local browser report.
+`node scripts/probe-live-editors.mjs` is an optional read-only live entry probe:
+it types nothing, imports no sessions and records login blocks honestly.
 
 `npm run build` first generates dictionary data and redistribution files from
 installed packages. `generated/` and `public/dictionary-sources/` are ignored, never
@@ -133,7 +163,11 @@ local processing. Legacy remote settings are erased by `src/shared/storage.ts`.
 Local language detection is a small word/character heuristic, not a statistical
 model. Manual language selection is authoritative; Auto keeps the last language
 of that field when evidence is ambiguous (English for a new field). Spelling
-accepts exact foreign dictionary forms without switching the rule language.
+has two explicit modes: **Fixed** checks only the chosen language; **Multilingual**
+uses strong sentence-level clues and paragraph evidence before accepting exact
+foreign dictionary forms. A dictionary hit alone cannot manufacture a language
+switch. Uncertain fragments retain the chosen field language. Foreign spellings
+are still fallible: words may be valid in multiple languages or proper names.
 Dictionaries load on first use and are reused; foreign dictionaries load only
 after a primary-language unknown word. Catalan parser state is prepared and
 gzip-compressed during the build, then restored from a local byte stream. Its
@@ -143,7 +177,10 @@ All unknown tokens in the bounded scope can be marked. Tokens shorter than two
 or longer than 128 UTF-16 units are skipped. Longer words get single-edit
 suggestions; distance-two expansion is restricted to shorter words. Direct
 engine checks eagerly suggest for at most eight unique unknowns; the extension
-uses deferred suggestions on demand for any marked word.
+uses deferred suggestions on demand for any marked word. Deferred suggestions
+carry at most 500 code units of surrounding context only through local runtime
+messaging; that context is not saved in ranking caches. A bounded candidate pool
+is re-ranked per context and at most five results are shown.
 A stalled/crashed worker returns an error after at most 20 seconds and restarts
 on demand. A check error does not mean the text is correct.
 
@@ -158,7 +195,7 @@ host privacy exclusions. Closed roots and general iframes remain unsupported.
 IME composition pauses checks and application. Native Chromium insertion keeps
 undo for textarea/rich editors in the browser fixture; a DOM fallback cannot
 guarantee editor-specific undo. Real input methods, screen readers and live site
-flows still require manual verification. See [QUALITY-2.1.md](QUALITY-2.1.md).
+flows still require manual verification. See [QUALITY-COMPLETE.md](QUALITY-COMPLETE.md).
 
 To add a site adapter, follow `src/content/sites/types.ts` and register it in
 `registry.ts`. Always apply common sensitive-field eligibility checks during
@@ -208,7 +245,7 @@ commands above, then `npm run package:store`; the upload is
 [CHANGELOG.md](CHANGELOG.md) describes the release. [store-assets/listing.md](store-assets/listing.md)
 contains ca/es/en store copy; [store-assets/privacy.md](store-assets/privacy.md)
 contains permission justifications and local-data disclosure. `_locales` metadata
-under `public/` enables those listing languages; the product UI remains Spanish.
+under `public/` enables those listing languages; the product UI supports ca/es/en.
 Four real browser captures and both promotional image sizes are in `store-assets/`.
 The capture script and validation evidence are documented in [store-assets/CAPTURE.md](store-assets/CAPTURE.md).
 

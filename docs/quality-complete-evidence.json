@@ -1,0 +1,569 @@
+{
+  "base": "4a86fe758a64c4650768f6fd697f58e1b1310ae1",
+  "branch": "feat/quality-complete",
+  "version": "2.0.0",
+  "validation": {
+    "testPass": 125,
+    "testFail": 0,
+    "assertions": 762,
+    "typecheck": "passed locally",
+    "build": "passed locally",
+    "packageStore": "passed locally",
+    "ci": "configured, not executed remotely"
+  },
+  "morphology": {
+    "ca": {
+      "nounLemmas": 99,
+      "nounForms": 197,
+      "adjectiveFamilies": 45,
+      "verbGroups": 3
+    },
+    "es": {
+      "nounLemmas": 97,
+      "nounForms": 194,
+      "adjectiveFamilies": 45,
+      "verbGroups": 3
+    },
+    "en": {
+      "nounLemmas": 78,
+      "nounForms": 156,
+      "adjectiveFamilies": 0,
+      "verbGroups": 3
+    }
+  },
+  "corpus": {
+    "provenance": "Original synthetic controlled examples; not a representative or human-validated corpus",
+    "cases": 360,
+    "elapsedMs": 227.8882,
+    "groups": {
+      "ca": {
+        "cases": 125,
+        "tp": 37,
+        "fp": 0,
+        "fn": 0,
+        "tn": 88,
+        "precision": 1,
+        "recall": 1
+      },
+      "es": {
+        "cases": 118,
+        "tp": 36,
+        "fp": 0,
+        "fn": 0,
+        "tn": 82,
+        "precision": 1,
+        "recall": 1
+      },
+      "en": {
+        "cases": 117,
+        "tp": 35,
+        "fp": 0,
+        "fn": 0,
+        "tn": 82,
+        "precision": 1,
+        "recall": 1
+      },
+      "ca:LOCAL_CA_AGREEMENT": {
+        "cases": 125,
+        "tp": 34,
+        "fp": 0,
+        "fn": 0,
+        "tn": 91,
+        "precision": 1,
+        "recall": 1
+      },
+      "ca:LOCAL_SPELLING": {
+        "cases": 125,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "tn": 122,
+        "precision": 1,
+        "recall": 1
+      },
+      "es:LOCAL_ES_AGREEMENT": {
+        "cases": 118,
+        "tp": 33,
+        "fp": 0,
+        "fn": 0,
+        "tn": 85,
+        "precision": 1,
+        "recall": 1
+      },
+      "es:LOCAL_SPELLING": {
+        "cases": 118,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "tn": 115,
+        "precision": 1,
+        "recall": 1
+      },
+      "en:LOCAL_EN_AGREEMENT": {
+        "cases": 117,
+        "tp": 33,
+        "fp": 0,
+        "fn": 0,
+        "tn": 84,
+        "precision": 1,
+        "recall": 1
+      },
+      "en:LOCAL_SPELLING": {
+        "cases": 117,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 115,
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "failures": []
+  },
+  "performance": {
+    "browser": "158.0.8127.88",
+    "coldMs": {
+      "ca": 220,
+      "es": 75.79999999888241,
+      "en-US": 42.40000000037253
+    },
+    "warmSamples": [
+      {
+        "language": "ca",
+        "ms": 3.400000000372529
+      },
+      {
+        "language": "ca",
+        "ms": 3.299999998882413
+      },
+      {
+        "language": "ca",
+        "ms": 3.200000001117587
+      },
+      {
+        "language": "ca",
+        "ms": 3.599999999627471
+      },
+      {
+        "language": "ca",
+        "ms": 3.700000001117587
+      },
+      {
+        "language": "ca",
+        "ms": 4.100000001490116
+      },
+      {
+        "language": "ca",
+        "ms": 5.399999998509884
+      },
+      {
+        "language": "ca",
+        "ms": 3.100000001490116
+      },
+      {
+        "language": "ca",
+        "ms": 3.400000000372529
+      },
+      {
+        "language": "ca",
+        "ms": 4.099999999627471
+      },
+      {
+        "language": "ca",
+        "ms": 2.5
+      },
+      {
+        "language": "ca",
+        "ms": 1.699999999254942
+      },
+      {
+        "language": "ca",
+        "ms": 2.199999999254942
+      },
+      {
+        "language": "ca",
+        "ms": 2.400000000372529
+      },
+      {
+        "language": "ca",
+        "ms": 2.099999999627471
+      },
+      {
+        "language": "ca",
+        "ms": 2
+      },
+      {
+        "language": "ca",
+        "ms": 2.400000000372529
+      },
+      {
+        "language": "ca",
+        "ms": 2
+      },
+      {
+        "language": "ca",
+        "ms": 2.800000000745058
+      },
+      {
+        "language": "ca",
+        "ms": 2.600000001490116
+      },
+      {
+        "language": "es",
+        "ms": 12.300000000745058
+      },
+      {
+        "language": "es",
+        "ms": 1.800000000745058
+      },
+      {
+        "language": "es",
+        "ms": 1.5
+      },
+      {
+        "language": "es",
+        "ms": 1.5
+      },
+      {
+        "language": "es",
+        "ms": 1.699999999254942
+      },
+      {
+        "language": "es",
+        "ms": 1.900000000372529
+      },
+      {
+        "language": "es",
+        "ms": 1.5
+      },
+      {
+        "language": "es",
+        "ms": 1.5
+      },
+      {
+        "language": "es",
+        "ms": 1.3999999985098839
+      },
+      {
+        "language": "es",
+        "ms": 1.5
+      },
+      {
+        "language": "es",
+        "ms": 2.800000000745058
+      },
+      {
+        "language": "es",
+        "ms": 2
+      },
+      {
+        "language": "es",
+        "ms": 2
+      },
+      {
+        "language": "es",
+        "ms": 1.699999999254942
+      },
+      {
+        "language": "es",
+        "ms": 1.400000000372529
+      },
+      {
+        "language": "es",
+        "ms": 1.799999998882413
+      },
+      {
+        "language": "es",
+        "ms": 2.299999998882413
+      },
+      {
+        "language": "es",
+        "ms": 1.799999998882413
+      },
+      {
+        "language": "es",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "es",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 2.299999998882413
+      },
+      {
+        "language": "en-US",
+        "ms": 3
+      },
+      {
+        "language": "en-US",
+        "ms": 1.800000000745058
+      },
+      {
+        "language": "en-US",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 2.099999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 1.900000000372529
+      },
+      {
+        "language": "en-US",
+        "ms": 1.800000000745058
+      },
+      {
+        "language": "en-US",
+        "ms": 1.5
+      },
+      {
+        "language": "en-US",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 1.5
+      },
+      {
+        "language": "en-US",
+        "ms": 1.5
+      },
+      {
+        "language": "en-US",
+        "ms": 2.400000000372529
+      },
+      {
+        "language": "en-US",
+        "ms": 1.400000000372529
+      },
+      {
+        "language": "en-US",
+        "ms": 1.599999999627471
+      },
+      {
+        "language": "en-US",
+        "ms": 1.699999999254942
+      },
+      {
+        "language": "en-US",
+        "ms": 1.400000000372529
+      },
+      {
+        "language": "en-US",
+        "ms": 1.400000000372529
+      },
+      {
+        "language": "en-US",
+        "ms": 1.6000000014901161
+      }
+    ],
+    "budgets": {
+      "budgets": {
+        "coldMs": 2000,
+        "warmP95Ms": 100,
+        "retainedHeapBytes": 83886080
+      },
+      "p95": {
+        "ca": 4.100000001490116,
+        "es": 2.800000000745058,
+        "en-US": 2.400000000372529
+      },
+      "retainedHeapBytes": 21706912,
+      "failures": []
+    },
+    "benchmarkBefore": {
+      "runtime": "1.5.0",
+      "iterations": 11,
+      "warmParagraph": {
+        "medianMs": 0.08059999999994716,
+        "maxMs": 0.8829999999999814,
+        "matches": 16,
+        "utf16": 256
+      },
+      "unknownWithoutSuggestions": {
+        "medianMs": 0.2270000000000323,
+        "maxMs": 2.8186000000000035,
+        "matches": 80,
+        "utf16": 479
+      },
+      "unknownWithSuggestions": {
+        "medianMs": 0.19420000000002346,
+        "maxMs": 477.3614,
+        "matches": 80,
+        "utf16": 479
+      },
+      "longSuggestion": {
+        "word": "electroencefalogràficamenx",
+        "ms": 6.682200000000023,
+        "suggestions": [
+          "electroencefalogràficament"
+        ]
+      }
+    },
+    "benchmarkAfter": {
+      "runtime": "1.5.0",
+      "iterations": 11,
+      "warmParagraph": {
+        "medianMs": 0.21440000000001191,
+        "maxMs": 0.8556000000000381,
+        "matches": 16,
+        "utf16": 256
+      },
+      "unknownWithoutSuggestions": {
+        "medianMs": 0.4134000000000242,
+        "maxMs": 0.4560000000000173,
+        "matches": 80,
+        "utf16": 479
+      },
+      "unknownWithSuggestions": {
+        "medianMs": 0.6553000000000111,
+        "maxMs": 536.7136,
+        "matches": 80,
+        "utf16": 479
+      },
+      "longSuggestion": {
+        "word": "electroencefalogràficamenx",
+        "ms": 8.134500000000003,
+        "suggestions": [
+          "electroencefalogràficament"
+        ]
+      }
+    }
+  },
+  "privacy": {
+    "manifestVersion": "2.0.0",
+    "csp": {
+      "extension_pages": "script-src 'self'; object-src 'self'; worker-src 'self'; connect-src 'none'"
+    },
+    "permissions": [
+      "storage",
+      "sidePanel",
+      "activeTab",
+      "offscreen"
+    ],
+    "failures": []
+  },
+  "compatibility": {
+    "browser": "158.0.8127.88",
+    "checks": [
+      "textarea correction, native undo and redo",
+      "contenteditable replacement, formatting, native undo and redo",
+      "simulated paste input preserves paragraphs during correction; OS clipboard not used",
+      "synthetic IME composition pauses and resumes checks",
+      "keyboard dialog, accessible names, live status and Escape focus",
+      "open Shadow DOM discovery/correction and private-host exclusion",
+      "iframe exclusion (support not claimed)",
+      "mail.google.com: local selector fixture correction (not the live service)",
+      "github.com: local selector fixture correction (not the live service)",
+      "Docs annotation fixture, read-only review and ignored forged MAIN command",
+      "ca/es/en options, popup and side panel; independent checking language",
+      "localized confidence/explanation and field pause/resume"
+    ],
+    "requests": [
+      {
+        "url": "https://linguacheck.test/quality",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://mail.google.com/mail/u/0/",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://github.com/linguacheck/fixture/issues/new",
+        "method": "GET",
+        "body": null
+      },
+      {
+        "url": "https://docs.google.com/document/d/fixture/edit",
+        "method": "GET",
+        "body": null
+      }
+    ],
+    "unexpected": [],
+    "errors": [],
+    "dialogTree": "- dialog \"Sugerencias de LinguaCheck\":\n  - text: Ortografía\n  - paragraph: \"Revisa la ortografía de: helo\"\n  - paragraph: Revisar contexto\n  - button \"hello\"\n  - button \"help\"\n  - button \"held\"\n  - button \"helot\"\n  - button \"here\"\n  - paragraph: ← → elegir · Enter aplicar · Esc cerrar\n  - button \"Pausar este campo 15 minutos\"\n  - button \"Añadir al diccionario\"\n  - button \"Ignorar palabra en este sitio\"\n  - button \"Ignorar\"\n  - button \"Ignorar regla\"",
+    "limitations": [
+      "Gmail/GitHub/Docs use intercepted local fixtures, not authenticated live services",
+      "IME events are synthetic; no OS IME or screen reader was operated",
+      "No closed Shadow DOM or general iframe support"
+    ]
+  },
+  "liveEntryProbes": {
+    "browser": "158.0.8127.88",
+    "observations": [
+      {
+        "service": "GitHub",
+        "requestedUrl": "https://github.com/joelng25/lingua-check/issues/new",
+        "finalOrigin": "https://github.com",
+        "finalPath": "/login",
+        "title": "Sign in to GitHub · GitHub",
+        "status": "blocked-by-sign-in",
+        "editorCorrectionTested": false,
+        "reason": "No authenticated test account in the isolated profile"
+      },
+      {
+        "service": "Gmail",
+        "requestedUrl": "https://mail.google.com/mail/u/0/",
+        "finalOrigin": "https://accounts.google.com",
+        "finalPath": "/v3/signin/identifier",
+        "title": "Gmail",
+        "status": "blocked-by-sign-in",
+        "editorCorrectionTested": false,
+        "reason": "No authenticated test account in the isolated profile"
+      },
+      {
+        "service": "Google Docs",
+        "requestedUrl": "https://docs.google.com/document/u/0/create",
+        "finalOrigin": "https://accounts.google.com",
+        "finalPath": "/v3/signin/identifier",
+        "title": "Documentos de Google",
+        "status": "blocked-by-sign-in",
+        "editorCorrectionTested": false,
+        "reason": "No authenticated test account in the isolated profile"
+      }
+    ],
+    "credentialsUsed": false,
+    "textEntered": false,
+    "formsSubmitted": false,
+    "scope": "Read-only live entry points; authenticated editor checks require a manual test session"
+  },
+  "nativeAccessibility": {
+    "Status": "blocked",
+    "Tool": "computer-use / @oai/sky list_apps",
+    "Attempts": 3,
+    "Error": "Computer Use native pipe is unavailable: failed to connect native pipe: El sistema no puede encontrar el archivo especificado. (os error 2)",
+    "Recovery": "Retried after 2 seconds, reset the JS session and retried",
+    "ScreenReaderTested": false,
+    "NativeIMETested": false
+  },
+  "package": {
+    "path": "release/lingua-check-v2.0.0.zip",
+    "bytes": 2468278,
+    "sha256": "cc94c0b4316affe2e09299909dd4e87f9627e1316ed1ffcc3d1239f3aef8b43e",
+    "inspection": {
+      "Version": "2.0.0",
+      "Entries": 54,
+      "ManifestMatchesBuild": true,
+      "DictionarySourcesByteIdentical": true
+    }
+  },
+  "publication": {
+    "pushed": false,
+    "published": false,
+    "versionRaised": false
+  }
+}

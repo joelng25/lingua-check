@@ -2,6 +2,13 @@
 
 ## Unreleased — local quality work (package remains 2.0.0)
 
+- Expand morphology, handle shared plural gender and Catalan elided articles, and add finite pronoun/verb agreement. Protect prose code/URL/mail ranges.
+- Add an original controlled corpus with per-language/rule quality gates; this is not a representative human accuracy claim.
+- Rank a bounded local candidate pool by curated usage tiers, accents, QWERTY proximity and collocations; suggest splits for common joined words.
+- Add explicit Fixed/Multilingual modes with evidence-backed segment checking, separate from the UI language setting.
+- Localize options, popup, side panel and suggestions in ca/es/en, add confidence/evidence copy and session-only per-field pause/resume. Save only explicitly edited options to preserve settings changed elsewhere.
+- Run browser smokes, privacy/manifest checks, latency p95 and heap budgets in CI and publish test reports as artifacts. Live authenticated editors, native IME and screen readers remain manual validation; see [QUALITY-COMPLETE.md](QUALITY-COMPLETE.md).
+
 - Add conservative ca/es/en agreement rules, more Catalan apostrophes and contractions, and the `gracies → gràcies` suggestion.
 - Preserve ambiguous/manual language choices and accept correct foreign dictionary forms. Exclude ambiguous grammatical repetitions.
 - Check beyond 30 unknown tokens, offer bounded long-word suggestions, and prepare/compress the Catalan dictionary at build time.

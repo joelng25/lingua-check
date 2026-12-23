@@ -30,7 +30,7 @@ QUÈ OFEREIX
 • Importació i exportació del diccionari personal i recompte local de correccions.
 
 IDIOMES I COMPATIBILITAT
-El motor local admet ca, es i en-US. La detecció automàtica és una heurística senzilla: en textos curts o ambigus pot fallar; pots triar l’idioma manualment. La interfície és en castellà.
+El motor local admet ca, es i en-US. La detecció automàtica és una heurística senzilla: en textos curts o ambigus pot fallar; pots triar l’idioma manualment. La interfície es pot triar en català, castellà o anglès, independentment de l’idioma de correcció.
 Funciona amb camps de text estàndard, àrees de text i elements contenteditable compatibles del marc principal. Alguns editors complexos poden no funcionar correctament. No s’ofereix compatibilitat garantida amb Google Docs, Gmail ni qualsevol altre servei concret. No recorre els iframes generals ni el Shadow DOM dels llocs web.
 
 LÍMITS
@@ -71,7 +71,7 @@ QUÉ OFRECE
 • Importación y exportación del diccionario personal y recuento local de correcciones.
 
 IDIOMAS Y COMPATIBILIDAD
-El motor local admite ca, es y en-US. La detección automática es una heurística sencilla: puede fallar en textos cortos o ambiguos; puedes elegir el idioma manualmente. La interfaz está en español.
+El motor local admite ca, es y en-US. La detección automática es una heurística sencilla: puede fallar en textos cortos o ambiguos; puedes elegir el idioma manualmente. La interfaz se puede elegir en catalán, español o inglés, independientemente del idioma de corrección.
 Funciona con campos de texto estándar, áreas de texto y elementos contenteditable compatibles del marco principal. Algunos editores complejos pueden no funcionar correctamente. No se garantiza compatibilidad con Google Docs, Gmail ni ningún otro servicio concreto. No recorre los iframes generales ni el Shadow DOM de los sitios web.
 
 LÍMITES
@@ -112,7 +112,7 @@ FEATURES
 • Personal dictionary import/export and local correction counts.
 
 LANGUAGES AND COMPATIBILITY
-The local engine supports ca, es and en-US. Automatic detection uses a simple heuristic and can be wrong for short or ambiguous text; you can select the language manually. The interface is in Spanish.
+The local engine supports ca, es and en-US. Automatic detection uses a simple heuristic and can be wrong for short or ambiguous text; you can select the language manually. Choose the interface in Catalan, Spanish or English independently of the checking language.
 Supported fields include standard text inputs, textareas and compatible contenteditable elements in the top-level frame. Some complex editors may not work correctly. Compatibility with Google Docs, Gmail or any other specific service is not guaranteed. General iframes and website Shadow DOM are not traversed.
 
 LIMITS
