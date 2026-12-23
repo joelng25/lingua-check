@@ -31,11 +31,8 @@ function installChrome() {
     disabledSites: [],
     personalDictionary: [],
     ignoredWordsBySite: {},
-    remoteEnabled: false,
     ignoredRules: [],
-    apiUrl: '',
     theme: 'system',
-    checkLevel: 'picky',
   };
 
   Object.assign(globalThis, {

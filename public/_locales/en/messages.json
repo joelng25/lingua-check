@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "LinguaCheck – Local spell checker"
+  },
+  "extensionDescription": {
+    "message": "Local spelling in Catalan, Spanish and US English, with basic writing rules. No text sent to servers."
+  }
+}

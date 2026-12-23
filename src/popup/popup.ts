@@ -18,9 +18,7 @@ async function init(): Promise<void> {
   statsLine.textContent = `${stats.correctionsThisWeek} correcciones esta semana · ${stats.correctionsTotal} total`;
 
   function render(): void {
-    document.getElementById("engine-mode")!.textContent = settings.remoteEnabled
-      ? "Servidor propio activo: el texto revisado se envía al servidor configurado."
-      : "Modo local: el texto permanece en el dispositivo.";
+    document.getElementById("engine-mode")!.textContent = "Corrección local: la extensión no envía el texto a servidores.";
     statusEl.textContent = settings.enabled ? "Activo" : "Desactivado";
     toggleBtn.textContent = settings.enabled ? "Desactivar" : "Activar";
     toggleBtn.classList.toggle("off", !settings.enabled);

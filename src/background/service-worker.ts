@@ -1,6 +1,3 @@
-import { RemoteEngine } from "../engines/remote";
-import { resolveApiUrl } from "../shared/constants";
-import { selectEngine } from "../engines/select";
 import { WorkerEngine } from "../engines/worker-client";
 import { filterMatches } from "../shared/match-filters";
 import {
@@ -11,6 +8,7 @@ import { addIgnoredRule, addToPersonalDictionary, getSettings, isSiteDisabled, i
 import { recordCorrection } from "../shared/stats";
 import type { CheckRequest, CheckResponse, PanelState } from "../shared/types";
 
+const engine = new WorkerEngine();
 let settingsVersion = 0;
 const cache = new Map<string, CheckResponse>();
 const tabCounts = new Map<number, number>();
@@ -48,11 +46,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const word = message.payload?.word;
         const lang = typeof message.payload?.lang === "string" ? message.payload.lang : settings.language;
         if (typeof word !== "string" || !word.trim() || word.length > 40) throw new Error("Invalid suggest request");
-        if (settings.remoteEnabled) {
-          sendResponse({ ok: true, suggestions: [] });
-          return;
-        }
-        const suggestions = await new WorkerEngine().suggest(word, lang);
+        const suggestions = await engine.suggest(word, lang);
         sendResponse({ ok: true, suggestions });
       } catch (error) {
         sendResponse({ ok: false, error: error instanceof Error ? error.message : "Unknown error", suggestions: [] });
@@ -71,14 +65,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
         if (!request || typeof request.text !== "string" || request.text.length > 2500) throw new Error("Invalid check request");
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
-        const cacheKey = JSON.stringify([version,hostname,settings.remoteEnabled,settings.apiUrl,settings.language,request.text]);
+        const cacheKey = JSON.stringify([version,hostname,settings.language,request.text]);
         if(cache.has(cacheKey)) {sendResponse(cache.get(cacheKey));return;}
-        if(settings.remoteEnabled) {
-          const origin = new URL(resolveApiUrl(settings.apiUrl)).origin;
-          if(!await chrome.permissions.contains({origins:[`${origin}/*`]})) throw new Error("Grant permission to your server in options");
-        }
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
-        const engine = selectEngine(settings);
         const result = await engine.check(request.text,settings.language);
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
         result.matches = filterMatches(result.matches,request.text,{
@@ -182,23 +171,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "RECORD_CORRECTION") {
     const categoryId = String(message.payload?.categoryId ?? "UNKNOWN");
     void recordCorrection(categoryId).then((stats) => sendResponse({ ok: true, stats }));
-    return true;
-  }
-
-  if (message.type === "TEST_API") {
-    const apiUrl = String(message.payload?.apiUrl ?? "");
-    void (async () => {
-      try {
-        if(sender.tab) throw new Error("Configure remote checking from extension options");
-        await new RemoteEngine(apiUrl).check("This is a test.","en-US");
-        sendResponse({ ok: true });
-      } catch (error) {
-        sendResponse({
-          ok: false,
-          error: error instanceof Error ? error.message : "Error de conexión",
-        });
-      }
-    })();
     return true;
   }
 

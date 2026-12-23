@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "LinguaCheck – Corrector ortogràfic local"
+  },
+  "extensionDescription": {
+    "message": "Ortografia local en català, castellà i anglès dels EUA, amb regles bàsiques. Sense enviar el text a servidors."
+  }
+}

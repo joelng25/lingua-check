@@ -41,11 +41,8 @@ let settingsCache: Settings = {
   disabledSites: [],
   personalDictionary: [],
   ignoredWordsBySite: {},
-  remoteEnabled: false,
   ignoredRules: [],
-  apiUrl: "",
   theme: "system",
-  checkLevel: "picky",
 };
 let enabled = false;
 let activeAdapter: FieldAdapter | null = null;

@@ -45,7 +45,7 @@ try {
   for (const [language, text] of samples) {
     const result = await page.evaluate(async ({ language, text }) => {
       const { settings } = await chrome.storage.local.get('settings');
-      await chrome.storage.local.set({ settings: { ...settings, language, remoteEnabled: false } });
+      await chrome.storage.local.set({ settings: { ...settings, language } });
       const start = performance.now();
       const response = await chrome.runtime.sendMessage({ type: 'CHECK_TEXT', payload: { text } });
       return { ms: performance.now() - start, response };

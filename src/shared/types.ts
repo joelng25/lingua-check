@@ -85,12 +85,8 @@ export interface Settings {
   disabledSites: string[];
   personalDictionary: string[];
   ignoredWordsBySite: Record<string,string[]>;
-  remoteEnabled: boolean;
   ignoredRules: string[];
-  apiUrl: string;
   theme: "system" | "light" | "dark";
-  /** LanguageTool detection level — picky finds more style/punctuation issues. */
-  checkLevel: "default" | "picky";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -100,9 +96,6 @@ export const DEFAULT_SETTINGS: Settings = {
   disabledSites: [],
   personalDictionary: [],
   ignoredWordsBySite: {},
-  remoteEnabled: false,
   ignoredRules: [],
-  apiUrl: "",
   theme: "system",
-  checkLevel: "picky",
 };

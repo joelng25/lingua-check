@@ -12,22 +12,35 @@ function storage(legacy = {}) {
   } } });
   return { local, removed };
 }
-test('legacy settings migrate locally, preserve dictionary and disable remote mode', async () => {
+test('legacy settings migrate locally, preserve dictionary and remove remote mode', async () => {
   const { local, removed } = storage({ language: 'en-GB', apiUrl: 'https://old.example', remoteEnabled: true, personalDictionary: ['Joeln'], disabledSites: ['private.example'] });
   const result = await getSettings();
-  expect(result.remoteEnabled).toBe(false);
+  expect(result).not.toHaveProperty('remoteEnabled');
+  expect(result).not.toHaveProperty('apiUrl');
   expect(result.language).toBe('en-US');
   expect(result.personalDictionary).toEqual(['Joeln']);
   expect(result.disabledSites).toEqual(['private.example']);
   expect(local.settings).toEqual(result);
   expect(removed).toContain('personalDictionary');
+  expect(removed).toContain('apiUrl');
+  expect(removed).toContain('remoteEnabled');
 });
 test('subsequent loads use local storage and unsupported legacy languages use auto', async () => {
   const { local } = storage({ language: 'fr' });
   expect((await getSettings()).language).toBe('auto');
-  await saveSettings({ remoteEnabled: false, language: 'ca' });
+  await saveSettings({ language: 'ca' });
   expect((await getSettings()).language).toBe('ca');
-  expect(local.settings.remoteEnabled).toBe(false);
+  expect(local.settings).not.toHaveProperty('remoteEnabled');
+});
+
+test('an existing local server configuration is erased and cannot be saved again', async () => {
+  const { local } = storage();
+  local.settings = { ...DEFAULT_SETTINGS, remoteEnabled: true, apiUrl: 'https://old.example', checkLevel: 'picky' };
+  expect(await getSettings()).not.toHaveProperty('apiUrl');
+  expect(local.settings).not.toHaveProperty('remoteEnabled');
+  await saveSettings({ remoteEnabled: true, apiUrl: 'https://old.example' } as any);
+  expect(local.settings).not.toHaveProperty('remoteEnabled');
+  expect(local.settings).not.toHaveProperty('apiUrl');
 });
 test('concurrent dictionary and per-site updates keep all words in the background context', async () => {
   const { local } = storage();

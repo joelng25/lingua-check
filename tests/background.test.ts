@@ -9,7 +9,6 @@ let settings: Settings;
 let localCalls = 0;
 let remoteCalls = 0;
 let offscreenCreates = 0;
-let permission = true;
 const engine = new LocalEngine();
 const previousChrome = globalThis.chrome;
 const previousFetch = globalThis.fetch;
@@ -27,9 +26,11 @@ const fakeChrome = {
     },
   },
   offscreen: { Reason: { WORKERS: 'WORKERS' }, async createDocument() { offscreenCreates++; } },
-  permissions: { contains: async () => permission },
   storage: {
-    local: { get: async () => ({ settings: structuredClone(settings) }) },
+    local: {
+      get: async () => ({ settings: structuredClone(settings) }),
+      set: async (value: { settings: Settings }) => { settings = value.settings; },
+    },
     onChanged: { addListener(fn: typeof storageListener) { storageListener = fn; } },
   },
   commands: { onCommand: { addListener() {} } },
@@ -42,7 +43,6 @@ Object.assign(globalThis, { chrome: previousChrome });
 beforeEach(() => {
   settings = { ...structuredClone(DEFAULT_SETTINGS), language: 'en-US', disabledSites: ['private.example'] };
   localCalls = remoteCalls = offscreenCreates = 0;
-  permission = true;
   Object.assign(globalThis, { chrome: fakeChrome });
   storageListener({ settings: {} }, 'local');
   globalThis.fetch = (async () => { remoteCalls++; throw new Error('Unexpected network request'); }) as typeof fetch;
@@ -100,62 +100,42 @@ test('personal dictionary, per-site words and ignored rules filter engine result
   expect((await request('example.org', 'hello  world')).matches).toEqual([]);
 }, 20000);
 
-test('remote mode needs opt-in, a valid own URL and granted host permission', async () => {
-  settings.remoteEnabled = true;
-  expect((await request()).ok).toBe(false);
-  settings.apiUrl = 'https://api.languagetool.org';
-  expect((await request()).ok).toBe(false);
-  settings.apiUrl = 'https://checker.example';
-  permission = false;
-  expect((await request()).ok).toBe(false);
-  expect(remoteCalls).toBe(0);
-  permission = true;
-  globalThis.fetch = (async (url) => {
-    remoteCalls++;
-    expect(String(url)).toBe('https://checker.example/v2/check');
-    return Response.json({ matches: [] });
-  }) as typeof fetch;
+test('legacy remote opt-in and server URL cannot route checked text to the network', async () => {
+  Object.assign(settings, { remoteEnabled: true, apiUrl: 'https://checker.example', checkLevel: 'picky' });
   expect((await request()).ok).toBe(true);
-  expect(remoteCalls).toBe(1);
-  expect(localCalls).toBe(0);
+  expect(remoteCalls).toBe(0);
+  expect(localCalls).toBe(1);
+  expect(settings).not.toHaveProperty('remoteEnabled');
+  expect(settings).not.toHaveProperty('apiUrl');
 });
 
 test('in-flight responses are rejected if settings change; no fallback to network', async () => {
-  settings.remoteEnabled = true;
-  settings.apiUrl = 'https://checker.example';
   let release!: () => void;
+  const originalSend = fakeChrome.runtime.sendMessage;
   const started = new Promise<void>(resolve => {
-    globalThis.fetch = (async () => {
+    fakeChrome.runtime.sendMessage = async (message) => {
       resolve();
       await new Promise<void>(resume => { release = resume; });
-      return Response.json({ matches: [] });
-    }) as typeof fetch;
-  });
-  const pending = request();
-  await started;
-  settings.remoteEnabled = false;
-  storageListener({ settings: {} }, 'local');
-  release();
-  expect((await pending).ok).toBe(false);
-  expect((await request()).ok).toBe(true);
-  expect(localCalls).toBe(1);
-});
-
-test('settings opt-out while permission is pending prevents a remote request', async () => {
-  settings.remoteEnabled = true;
-  settings.apiUrl = 'https://checker.example';
-  let release!: () => void;
-  const originalContains = fakeChrome.permissions.contains;
-  const started = new Promise<void>(resolve => {
-    fakeChrome.permissions.contains = async () => { resolve(); await new Promise<void>(resume => { release = resume; }); return true; };
+      return originalSend(message);
+    };
   });
   try {
     const pending = request();
     await started;
-    settings.remoteEnabled = false;
+    settings.language = 'ca';
     storageListener({ settings: {} }, 'local');
     release();
     expect((await pending).ok).toBe(false);
+    fakeChrome.runtime.sendMessage = originalSend;
+    expect((await request('example.org', 'hola')).ok).toBe(true);
+    expect(localCalls).toBe(2);
     expect(remoteCalls).toBe(0);
-  } finally { fakeChrome.permissions.contains = originalContains; }
+  } finally { fakeChrome.runtime.sendMessage = originalSend; }
+});
+
+test('the removed server test command cannot send even a fixed sample', () => {
+  let answered = false;
+  expect(listener({ type: 'TEST_API', payload: { apiUrl: 'https://checker.example' } }, {}, () => { answered = true; })).toBe(false);
+  expect(answered).toBe(false);
+  expect(remoteCalls).toBe(0);
 });

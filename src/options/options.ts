@@ -1,4 +1,3 @@
-import { resolveApiUrl } from "../shared/constants";
 import { getCategoryInfo } from "../shared/categories";
 import { getSettings, removeIgnoredRule, saveSettings } from "../shared/storage";
 import { getStats, resetStats } from "../shared/stats";
@@ -6,33 +5,17 @@ import { applyTheme } from "../shared/theme";
 
 const languageSelect = document.getElementById("language") as HTMLSelectElement;
 const themeSelect = document.getElementById("theme") as HTMLSelectElement;
-const checkLevelSelect = document.getElementById("check-level") as HTMLSelectElement;
 const debounceInput = document.getElementById("debounce") as HTMLInputElement;
-const remoteToggle = document.getElementById("remote-enabled") as HTMLInputElement;
-const apiUrlInput = document.getElementById("api-url") as HTMLInputElement;
 const dictionaryInput = document.getElementById("dictionary") as HTMLTextAreaElement;
 const saveButton = document.getElementById("save") as HTMLButtonElement;
 const savedLabel = document.getElementById("saved")!;
 const ignoredRulesList = document.getElementById("ignored-rules")!;
-const testApiButton = document.getElementById("test-api") as HTMLButtonElement;
-const apiStatus = document.getElementById("api-status")!;
 const exportDictButton = document.getElementById("export-dict") as HTMLButtonElement;
 const importDictButton = document.getElementById("import-dict") as HTMLButtonElement;
 const importFileInput = document.getElementById("import-file") as HTMLInputElement;
 const statsSummary = document.getElementById("stats-summary")!;
 const statsList = document.getElementById("stats-list")!;
 const resetStatsButton = document.getElementById("reset-stats") as HTMLButtonElement;
-
-async function requestApiPermission(apiUrl: string): Promise<boolean> {
-  if (!apiUrl.trim()) return true;
-
-  try {
-    const origin = new URL(resolveApiUrl(apiUrl)).origin;
-    return chrome.permissions.request({ origins: [`${origin}/*`] });
-  } catch {
-    return false;
-  }
-}
 
 async function renderIgnoredRules(ruleIds: string[]): Promise<void> {
   ignoredRulesList.replaceChildren();
@@ -93,12 +76,7 @@ async function init(): Promise<void> {
 
   languageSelect.value = settings.language === "en" ? "en-US" : settings.language;
   themeSelect.value = settings.theme;
-  checkLevelSelect.value = settings.checkLevel || "picky";
   debounceInput.value = String(settings.debounceMs);
-  apiUrlInput.value = settings.apiUrl || "";
-  remoteToggle.checked = settings.remoteEnabled;
-  checkLevelSelect.disabled = !remoteToggle.checked;
-  remoteToggle.addEventListener("change", () => { checkLevelSelect.disabled = !remoteToggle.checked; });
   const ignoredSites = document.getElementById("ignored-site-words")!;
   for(const [hostname,words] of Object.entries(settings.ignoredWordsBySite)) {
     const row=document.createElement("p"); row.textContent=`${hostname}: ${words.join(", ")} `;
@@ -112,34 +90,6 @@ async function init(): Promise<void> {
 
   themeSelect.addEventListener("change", () => {
     applyTheme(themeSelect.value as "system" | "light" | "dark");
-  });
-
-  testApiButton.addEventListener("click", async () => {
-    apiStatus.className = "";
-    apiStatus.textContent = "Probando…";
-    const apiUrl = apiUrlInput.value.trim();
-    if (!remoteToggle.checked || !apiUrl) { apiStatus.textContent="Activa el servidor propio e indica su URL para enviar el texto de prueba."; return; }
-    if (apiUrl) {
-      const granted = await requestApiPermission(apiUrl);
-      if (!granted) {
-        apiStatus.className = "err";
-        apiStatus.textContent = "Sin permiso para ese servidor.";
-        return;
-      }
-    }
-
-    const response = await chrome.runtime.sendMessage({
-      type: "TEST_API",
-      payload: { apiUrl },
-    });
-
-    if (response?.ok) {
-      apiStatus.className = "ok";
-      apiStatus.textContent = "Servidor OK. Responde correctamente.";
-    } else {
-      apiStatus.className = "err";
-      apiStatus.textContent = response?.error || "No se pudo conectar.";
-    }
   });
 
   exportDictButton.addEventListener("click", () => {
@@ -195,18 +145,11 @@ async function init(): Promise<void> {
       .map((word) => word.trim())
       .filter(Boolean);
 
-    const apiUrl = apiUrlInput.value.trim();
-    if(remoteToggle.checked) {
-      if(!apiUrl || !(await requestApiPermission(apiUrl))) {window.alert("Indica una URL de servidor propio válida y concede permiso. Se enviará el texto a ese servidor.");return;}
-    }
     await saveSettings({
       language: languageSelect.value,
       debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 400)),
       personalDictionary,
-      apiUrl,
-      remoteEnabled: remoteToggle.checked,
       theme: themeSelect.value as "system" | "light" | "dark",
-      checkLevel: checkLevelSelect.value as "default" | "picky",
     });
 
     applyTheme(themeSelect.value as "system" | "light" | "dark");
