@@ -44,3 +44,16 @@ export function matchesAfterDroppingWord(matches: GrammarMatch[], text: string, 
 export function matchesAfterDroppingRule(matches: GrammarMatch[], ruleId: string): GrammarMatch[] {
   return matches.filter((match) => match.rule.id !== ruleId);
 }
+
+export function matchesFittingCurrentText(
+  matches: GrammarMatch[],
+  text: string,
+  originals?: Map<string, string>,
+): GrammarMatch[] {
+  return matches.filter((match) => {
+    if (match.offset < 0 || match.length < 0 || match.offset + match.length > text.length) return false;
+    const slice = text.slice(match.offset, match.offset + match.length);
+    const original = originals?.get(`${match.offset}:${match.length}:${match.rule.id}`);
+    return original === undefined ? slice.length === match.length : slice === original;
+  });
+}
