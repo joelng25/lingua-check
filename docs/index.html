@@ -5,134 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Política de privacidad — LinguaCheck</title>
     <style>
-      body {
-        max-width: 760px;
-        margin: 0 auto;
-        padding: 32px 20px;
-        font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-        line-height: 1.6;
-        color: #111827;
-      }
-
-      h1,
-      h2 {
-        line-height: 1.3;
-      }
-
-      .updated {
-        color: #6b7280;
-        font-size: 14px;
-      }
-
-      a {
-        color: #2563eb;
-      }
-
-      code {
-        background: #f3f4f6;
-        padding: 2px 6px;
-        border-radius: 4px;
-        font-size: 0.9em;
-      }
+      body { max-width: 760px; margin: 0 auto; padding: 32px 20px; font-family: system-ui, sans-serif; line-height: 1.6; color: #111827; }
+      h1, h2 { line-height: 1.3; }
+      .updated { color: #4b5563; font-size: 14px; }
+      a { color: #1d4ed8; }
+      code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
     </style>
   </head>
   <body>
     <h1>Política de privacidad de LinguaCheck</h1>
-    <p class="updated">Última actualización: 26 de octubre de 2026</p>
-
-    <p>
-      LinguaCheck es una extensión de Chrome que revisa ortografía y gramática mientras
-      escribes en sitios web. Esta política explica qué datos se procesan y cómo.
-    </p>
-
-    <h2>1. Responsable</h2>
-    <p>
-      El responsable del tratamiento es el desarrollador de LinguaCheck. Para consultas
-      de privacidad: <a href="mailto:joelnogao625@gmail.com">joelnogao625@gmail.com</a>
-    </p>
-
-    <h2>2. Qué datos se procesan</h2>
+    <p class="updated">Revisión: 23 de diciembre de 2026. Aplicable a la versión con motor local.</p>
+    <p>LinguaCheck revisa ortografía en catalán, español e inglés de Estados Unidos y ofrece algunas reglas básicas. El modo predeterminado procesa el texto dentro del navegador, sin enviarlo a un servicio de corrección. Puedes configurar y activar expresamente tu propio servidor LanguageTool; esa opción sí transmite texto al servidor que elijas.</p>
+    <h2>Responsable y contacto</h2>
+    <p>El desarrollador de LinguaCheck es responsable del funcionamiento de la extensión. Consultas: <a href="mailto:joelnogao625@gmail.com">joelnogao625@gmail.com</a>. No operamos un servidor de corrección para esta extensión ni recibimos el texto en el modo local.</p>
+    <h2>Texto y datos tratados</h2>
+    <p>La extensión lee texto de campos editables compatibles cuando está activa. Puede incluir contenido de sitios web, comunicaciones personales o datos personales que escribas. Las comprobaciones se ejecutan después de una pausa (700 ms por defecto), en fragmentos de hasta 2.500 unidades UTF-16, y se repiten al editar.</p>
+    <p>Se excluyen campos de contraseña, correo, búsqueda, URL, pagos o códigos de autocompletado, campos deshabilitados o de solo lectura y los marcados <code>data-lingua-check-ignore</code>, <code>data-sensitive</code> o <code>data-private</code>. Estos filtros no reconocen todos los datos confidenciales dentro del texto normal. Puedes desactivar la extensión globalmente o por sitio.</p>
+    <h2>Modo local predeterminado</h2>
+    <p>La ortografía, las reglas básicas y la detección de idioma se ejecutan localmente con diccionarios incluidos en la instalación. No se descargan diccionarios durante la corrección. La extensión no envía el texto, las preferencias ni las estadísticas al desarrollador ni a servicios de análisis. No utiliza anuncios, telemetría ni cuentas de usuario, ni usa el texto para entrenar modelos.</p>
+    <h2>Servidor propio opcional</h2>
+    <p>Esta opción está desactivada por defecto. Para usarla debes indicar una URL en Opciones, activar el servidor y conceder acceso a ese origen. El fragmento revisado se envía mediante POST al servidor configurado, que puede ver el contenido y tu dirección IP. No se envían cookies de la página, su URL ni un contexto adicional como parte de esa solicitud. La retención y el tratamiento del servidor dependen de su operador; compruébalos antes de activarlo.</p>
+    <p>Se requiere HTTPS, salvo HTTP para <code>localhost</code> y <code>127.0.0.1</code>. No se admite el servicio público de <code>languagetool.org</code>. El botón de prueba transmite una frase fija de prueba. Desmarcar la opción y guardar vuelve al modo local; un fallo del motor local nunca activa el envío remoto por sí solo. Una solicitud ya enviada no puede retirarse del servidor.</p>
+    <h2>Almacenamiento y conservación</h2>
     <ul>
-      <li>
-        <strong>Texto que escribes</strong> en campos editables (inputs, áreas de texto,
-        editores compatibles) cuando la extensión está activa.
-      </li>
-      <li>
-        <strong>Preferencias</strong> guardadas en tu navegador: idioma, diccionario
-        personal, reglas ignoradas y sitios desactivados.
-      </li>
+      <li><code>chrome.storage.local</code>: preferencias, idioma, URL del servidor, diccionario personal, reglas y palabras ignoradas por sitio, dominios desactivados y contadores de correcciones. La extensión no sincroniza estos datos con tu cuenta de Chrome.</li>
+      <li><code>chrome.storage.session</code>: fragmentos de texto y sugerencias para el panel lateral, asociados a la pestaña. Se limpian al navegar o cerrar la pestaña y según el ciclo de sesión de Chrome.</li>
+      <li>Memoria temporal: hasta 40 fragmentos/resultados recientes en el proceso de fondo y diccionarios cargados en el worker. Desaparecen al destruir esos contextos. La memoria de sugerencias de palabras se vacía después de cada revisión.</li>
     </ul>
-
-    <h2>3. Cómo se usan los datos</h2>
-    <p>La revisión es automática cuando haces una pausa al escribir (700 ms por defecto). Se transmite el texto revisado y hasta 2.500 caracteres de contexto para detectar el idioma; puede repetirse al cambiar el texto. No se revisan campos de contraseña, correo, URL, búsqueda, autocompletado de pagos o códigos, ni campos marcados data-lingua-check-ignore, data-sensitive o data-private. El texto normal puede contener información personal: desactiva la revisión en sitios confidenciales.</p>
+    <p>En una actualización desde versiones anteriores, las preferencias sincronizadas se importan una vez al almacenamiento local y se eliminan las antiguas claves de sincronización. El servidor opcional queda desactivado aunque hubiese una URL guardada. No podemos borrar copias históricas de sincronización ni textos enviados por versiones anteriores a terceros.</p>
+    <p>El almacenamiento local de la extensión no añade cifrado propio. Exportar el diccionario crea un archivo de texto en tu equipo; tú decides si lo compartes.</p>
+    <h2>Permisos</h2>
     <ul>
-      <li>
-        El texto se envía a la API de
-        <a href="https://languagetool.org" target="_blank" rel="noreferrer">LanguageTool</a>
-        (o a un servidor personalizado que configures) únicamente para obtener sugerencias
-        de corrección.
-      </li>
-      <li>
-        Las preferencias se almacenan localmente con <code>chrome.storage.sync</code> de
-        Google Chrome. No se venden ni se comparten con terceros con fines publicitarios.
-      </li>
+      <li><strong>storage</strong>: guardar los datos anteriores y migrar ajustes antiguos.</li>
+      <li><strong>sidePanel</strong>: mostrar la lista de sugerencias.</li>
+      <li><strong>activeTab</strong>: conocer el sitio actual para los controles por sitio al abrir la extensión.</li>
+      <li><strong>offscreen</strong>: alojar el worker local sin bloquear la página.</li>
+      <li><strong>Scripts de contenido en sitios web</strong>: descubrir campos editables y mostrar sugerencias; no equivale a recopilar tu historial completo.</li>
+      <li><strong>Acceso opcional a un servidor</strong>: conectar solo al origen que autorizas para el modo de servidor propio.</li>
     </ul>
-
-    <h2>4. Servidores de terceros</h2>
-    <p>
-      Por defecto, LinguaCheck usa la API pública de LanguageTool
-      (<code>api.languagetool.org</code>). Si activas un servidor propio en las opciones,
-      el texto se enviará a esa URL. Consulta la política de privacidad de LanguageTool en
-      <a href="https://languagetool.org/legal/privacy" target="_blank" rel="noreferrer">languagetool.org/legal/privacy</a>.
-    </p>
-
-    <h2>5. Qué no recopilamos</h2>
-    <ul>
-      <li>No creamos cuentas de usuario.</li>
-      <li>No recopilamos historial de navegación completo.</li>
-      <li>No vendemos datos personales.</li>
-      <li>No usamos el texto para entrenar modelos propios.</li>
-      <li>No recopilamos nombre, dirección ni datos de pago.</li>
-    </ul>
-
-    <h2>6. Permisos de la extensión</h2>
-    <ul>
-      <li><strong>storage</strong> — guardar configuración y diccionario.</li>
-      <li><strong>tabs</strong> — mostrar el número de errores por pestaña.</li>
-      <li><strong>sidePanel</strong> — panel lateral con la lista de errores.</li>
-      <li><strong>host_permissions</strong> — conectar con el servicio de corrección.</li>
-      <li><strong>content_scripts</strong> — revisar solo los campos de texto donde escribes.</li>
-    </ul>
-
-    <h2>7. Conservación</h2>
-    <p>
-      El texto no se almacena de forma permanente en nuestros servidores (no operamos
-      backend propio). Las preferencias permanecen en tu navegador hasta que las borres
-      o desinstales la extensión.
-    </p>
-
-    <h2>8. Tus derechos</h2>
-    <p>
-      Puedes desactivar LinguaCheck en cualquier momento, excluir sitios concretos,
-      borrar tu diccionario personal desde las opciones o desinstalar la extensión.
-    </p>
-
-    <h2>9. Menores</h2>
-    <p>
-      LinguaCheck no está dirigida a menores de 13 años y no recopilamos datos de
-      menores de forma consciente.
-    </p>
-
-    <h2>10. Cambios</h2>
-    <p>
-      Podemos actualizar esta política. La fecha de la última revisión aparecerá al
-      inicio del documento.
-    </p>
-
-    <h2>11. Contacto</h2>
-    <p>Email: <a href="mailto:joelnogao625@gmail.com">joelnogao625@gmail.com</a></p>
-
+    <h2>Control de tus datos</h2>
+    <p>Puedes borrar palabras y reglas desde Opciones, borrar las palabras ignoradas de un sitio, reiniciar los contadores, desactivar sitios o desinstalar la extensión para eliminar su almacenamiento. Eliminar un archivo de diccionario exportado requiere borrarlo de tu equipo. Para datos que hayas enviado a tu servidor, contacta con su operador.</p>
+    <h2>Uso limitado y cambios</h2>
+    <p>Los datos se usan únicamente para las funciones visibles de corrección, preferencias y estadísticas locales. No se venden ni se transfieren para publicidad. El desarrollador no tiene acceso al texto en modo local ni realiza revisión humana del mismo. El único envío de texto previsto por la extensión es al servidor que configures y actives expresamente. Los enlaces a privacidad o proyectos externos se abren mediante una navegación normal del navegador.</p>
+    <p>Esta política puede actualizarse cuando cambien las funciones. La fecha de revisión aparece al principio.</p>
     <hr />
-    <p><small>Privacy Policy (English summary): LinguaCheck sends text you type in active editable fields to LanguageTool's API for grammar checking. Settings are stored locally in your browser. We do not sell data or create user accounts. Contact: joelnogao625@gmail.com</small></p>
+    <p lang="ca">Resum: la correcció local és l'opció predeterminada i no envia el text fora del navegador. La configuració, el diccionari i els comptadors es desen localment. Només s'envia text si configures, autoritzes i actives el teu propi servidor. No hi ha telemetria ni anuncis.</p>
+    <p lang="en">Summary: local checking is the default and does not send checked text outside the browser. Settings, dictionary and counters are stored locally. Text is transmitted only if you configure, authorize and enable your own server. There is no telemetry or advertising. Temporary previews and suggestions remain in browser session storage or memory.</p>
   </body>
 </html>

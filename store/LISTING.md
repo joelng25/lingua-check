@@ -1,5 +1,10 @@
 # Textos para Chrome Web Store — LinguaCheck
 
+> Histórico de la versión con API. Para la versión de motor local, revisa
+> [los nuevos textos ca/es/en](../store-assets/listing.md) y
+> [la declaración de privacidad](../store-assets/privacy.md). No publiques estas
+> promesas antiguas de gramática avanzada con el paquete local.
+
 > **Importante:** No listes nombres de sitios web (Gmail, LinkedIn, etc.) en título, resumen ni descripción. Google lo considera spam de palabras clave.
 
 ## Nombre
