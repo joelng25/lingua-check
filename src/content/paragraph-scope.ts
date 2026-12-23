@@ -80,19 +80,33 @@ export function extractParagraphScope(text: string, cursor: number): CheckScope 
   };
 }
 
-export function getPlainText(root: HTMLElement): string {
+export interface TextSegment {
+  node: Text;
+  start: number;
+  end: number;
+}
+
+const BLOCK_TAGS = new Set(["DIV", "P", "LI", "BLOCKQUOTE"]);
+
+/** Same walker for checking offsets and for applying a replacement. */
+export function collectEditableText(root: HTMLElement): { text: string; segments: TextSegment[] } {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  const segments: TextSegment[] = [];
   let text = "";
   let node = walker.nextNode();
 
   while (node) {
     if (node.nodeType === Node.TEXT_NODE) {
-      text += node.textContent ?? "";
+      const content = node.textContent ?? "";
+      if (content.length > 0) {
+        segments.push({ node: node as Text, start: text.length, end: text.length + content.length });
+      }
+      text += content;
     } else if (node instanceof HTMLElement) {
       if (node.tagName === "BR") {
         text += "\n";
       } else if (
-        (node.tagName === "DIV" || node.tagName === "P" || node.tagName === "LI" || node.tagName === "BLOCKQUOTE") &&
+        BLOCK_TAGS.has(node.tagName) &&
         node !== root &&
         node.previousSibling &&
         text.length > 0 &&
@@ -104,7 +118,11 @@ export function getPlainText(root: HTMLElement): string {
     node = walker.nextNode();
   }
 
-  return text;
+  return { text, segments };
+}
+
+export function getPlainText(root: HTMLElement): string {
+  return collectEditableText(root).text;
 }
 
 function findBlockElement(node: Node, root: HTMLElement): HTMLElement | null {

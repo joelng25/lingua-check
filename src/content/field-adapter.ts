@@ -1,9 +1,11 @@
 import type { GrammarMatch } from "../shared/types";
 import {
+  collectEditableText,
   getContentEditableCheckScope,
   getInputCheckScope,
   getPlainText,
   type CheckScope,
+  type TextSegment,
 } from "./paragraph-scope";
 
 export type FieldKind = "input" | "contenteditable" | "googledocs";
@@ -13,15 +15,9 @@ export interface FieldAdapter {
   kind: FieldKind;
   getText(): string;
   getCheckScope(): CheckScope;
-  applyReplacement(offset: number, length: number, replacement: string): void;
+  applyReplacement(offset: number, length: number, replacement: string, expected?: string): void;
   getMatchRects(match: GrammarMatch): DOMRect[];
   getMatchText(match: GrammarMatch): string;
-}
-
-interface TextSegment {
-  node: Text;
-  start: number;
-  end: number;
 }
 
 const INPUT_SELECTOR =
@@ -107,9 +103,10 @@ function createInputAdapter(element: HTMLInputElement | HTMLTextAreaElement): Fi
     kind: "input",
     getText: () => element.value,
     getCheckScope: () => getInputCheckScope(element),
-    applyReplacement: (offset, length, replacement) => {
+    applyReplacement: (offset, length, replacement, expected) => {
       const value = element.value;
       if (!validRange(value, offset, length) || !isSafeToCheck(element)) return;
+      if (expected !== undefined && value.slice(offset, offset + length) !== expected) return;
       const nextValue = value.slice(0, offset) + replacement + value.slice(offset + length);
       const cursor = offset + replacement.length;
 
@@ -130,8 +127,8 @@ function createContentEditableAdapter(element: HTMLElement): FieldAdapter {
     kind: "contenteditable",
     getText: () => getPlainText(element),
     getCheckScope: () => getContentEditableCheckScope(element),
-    applyReplacement: (offset, length, replacement) => {
-      applyContentEditableReplacement(element, offset, length, replacement);
+    applyReplacement: (offset, length, replacement, expected) => {
+      applyContentEditableReplacement(element, offset, length, replacement, expected);
     },
     getMatchRects: (match) => {
       const range = createDomRange(element, match.offset, match.length);
@@ -143,101 +140,71 @@ function createContentEditableAdapter(element: HTMLElement): FieldAdapter {
   };
 }
 
-/**
- * Replaces text at an exact offset. Avoids execCommand('insertText'), which in
- * Gmail often inserts at the caret instead of the selected range.
- */
 function applyContentEditableReplacement(
   element: HTMLElement,
   offset: number,
   length: number,
   replacement: string,
+  expected?: string,
 ): void {
-  if (!isSafeToCheck(element) || !validRange(getPlainText(element), offset, length)) return;
-  element.focus();
+  if (!isSafeToCheck(element)) return;
+  const { text, segments } = collectEditableText(element);
+  if (!validRange(text, offset, length)) return;
+  const current = text.slice(offset, offset + length);
+  if (expected !== undefined && current !== expected) return;
+  if (current.includes("\n")) return;
 
-  const { text, segments } = collectTextSegments(element);
-  const expected = text.slice(offset, offset + length);
-
-  let range = createDomRangeFromSegments(segments, offset, length);
-
-  if (range && expected && range.toString() !== expected) {
-    range = findRangeByText(segments, text, expected, offset) ?? range;
-  }
-
-  if (!range && expected) {
-    range = findRangeByText(segments, text, expected, offset);
-  }
-
+  const range = createDomRangeFromSegments(segments, offset, length);
   if (!range) return;
+  if (length > 0 && range.toString() !== current) return;
+
+  const beforeHtml = element.innerHTML;
+  const expectedText = text.slice(0, offset) + replacement + text.slice(offset + length);
+  element.focus();
 
   const selection = window.getSelection();
   selection?.removeAllRanges();
   selection?.addRange(range);
 
-  // Prefer direct DOM mutation so Gmail cannot ignore our selection.
-  range.deleteContents();
-  const node = document.createTextNode(replacement);
-  range.insertNode(node);
+  const beforeInput = new InputEvent("beforeinput", {
+    bubbles: true,
+    cancelable: true,
+    inputType: "insertReplacementText",
+    data: replacement,
+  });
+  if (!element.dispatchEvent(beforeInput)) return;
 
-  // Place the caret after the replacement.
-  // Keep the inserted Text attached until the caret has been positioned.
-  const after = document.createRange();
-  after.setStart(node, node.data.length);
-  after.collapse(true);
-  selection?.removeAllRanges();
-  selection?.addRange(after);
-
-  element.dispatchEvent(
-    new InputEvent("input", {
-      bubbles: true,
-      cancelable: true,
-      inputType: "insertReplacementText",
-      data: replacement,
-    }),
-  );
-}
-
-function collectTextSegments(root: HTMLElement): { text: string; segments: TextSegment[] } {
-  const segments: TextSegment[] = [];
-  let text = "";
-
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-
-  let node = walker.nextNode();
-  while (node) {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const content = node.textContent ?? "";
-      if (content.length > 0) {
-        segments.push({
-          node: node as Text,
-          start: text.length,
-          end: text.length + content.length,
-        });
-        text += content;
-      }
-    } else if (node instanceof HTMLElement) {
-      const tag = node.tagName;
-      if (tag === "BR") {
-        text += "\n";
-      } else if (
-        (tag === "DIV" || tag === "P" || tag === "LI" || tag === "BLOCKQUOTE") &&
-        text.length > 0 &&
-        !text.endsWith("\n") &&
-        node !== root
-      ) {
-        // Block boundaries in Gmail-like editors act as newlines.
-        const previous = node.previousSibling;
-        if (previous) {
-          text += "\n";
-        }
-      }
+  let applied = false;
+  if (typeof document.execCommand === "function") {
+    try {
+      applied = document.execCommand("insertText", false, replacement);
+    } catch {
+      applied = false;
     }
-
-    node = walker.nextNode();
   }
 
-  return { text, segments };
+  if (!applied) {
+    range.deleteContents();
+    const node = document.createTextNode(replacement);
+    range.insertNode(node);
+    const after = document.createRange();
+    after.setStart(node, node.data.length);
+    after.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(after);
+    element.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        cancelable: true,
+        inputType: "insertReplacementText",
+        data: replacement,
+      }),
+    );
+  }
+
+  if (collectEditableText(element).text !== expectedText) {
+    element.innerHTML = beforeHtml;
+  }
 }
 
 function resolveTextPosition(
@@ -283,41 +250,8 @@ function createDomRangeFromSegments(
 }
 
 function createDomRange(root: HTMLElement, offset: number, length: number): Range | null {
-  const { segments } = collectTextSegments(root);
+  const { segments } = collectEditableText(root);
   return createDomRangeFromSegments(segments, offset, length);
-}
-
-function findRangeByText(
-  segments: TextSegment[],
-  fullText: string,
-  needle: string,
-  preferredOffset: number,
-): Range | null {
-  if (!needle || segments.length === 0) return null;
-
-  const occurrences: number[] = [];
-  let from = 0;
-
-  while (from <= fullText.length) {
-    const index = fullText.indexOf(needle, from);
-    if (index === -1) break;
-    occurrences.push(index);
-    from = index + Math.max(1, needle.length);
-  }
-
-  if (occurrences.length === 0) return null;
-
-  let best = occurrences[0];
-  let bestDistance = Math.abs(best - preferredOffset);
-  for (const index of occurrences) {
-    const distance = Math.abs(index - preferredOffset);
-    if (distance < bestDistance) {
-      best = index;
-      bestDistance = distance;
-    }
-  }
-
-  return createDomRangeFromSegments(segments, best, needle.length);
 }
 
 export interface FieldSelection {

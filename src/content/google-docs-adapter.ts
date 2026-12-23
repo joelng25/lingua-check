@@ -31,7 +31,8 @@ export function createGoogleDocsAdapter(element: HTMLElement): FieldAdapter {
     kind: "googledocs",
     getText: () => collectDocsSegments(element).text,
     getCheckScope: () => getDocsCheckScope(element),
-    applyReplacement: (offset, length, replacement) => {
+    applyReplacement: (offset, length, replacement, expected) => {
+      if (expected !== undefined && collectDocsSegments(element).text.slice(offset, offset + length) !== expected) return;
       applyDocsReplacement(element, offset, length, replacement);
     },
     getMatchRects: (match) => getDocsMatchRects(element, match),
