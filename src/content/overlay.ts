@@ -82,6 +82,10 @@ export class OverlayManager {
     return this.matches;
   }
 
+  getActiveField(): FieldAdapter | null {
+    return this.activeField;
+  }
+
   isTooltipOpen(): boolean {
     return Boolean(this.tooltip && !this.tooltip.hidden);
   }
