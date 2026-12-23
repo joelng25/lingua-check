@@ -8,6 +8,7 @@ const UNDERLINE_CLASS = "lc-underline";
 const UNDERLINE_ACTIVE_CLASS = "lc-underline-active";
 
 type ApplyHandler = (match: GrammarMatch, replacement: string) => void;
+type SuggestHandler = (match: GrammarMatch) => Promise<string[]>;
 type DictionaryHandler = (match: GrammarMatch, word: string) => void;
 type IgnoreOccurrenceHandler = (match: GrammarMatch) => void;
 type IgnoreRuleHandler = (match: GrammarMatch) => void;
@@ -23,6 +24,8 @@ export class OverlayManager {
   private suggestions: string[] = [];
   private suggestionIndex = 0;
   private onApply: ApplyHandler | null = null;
+  private onSuggest: SuggestHandler | null = null;
+  private suggestToken = 0;
   private onAddToDictionary: DictionaryHandler | null = null;
   private onIgnoreOccurrence: IgnoreOccurrenceHandler | null = null;
   private onIgnoreSiteWord: DictionaryHandler | null = null;
@@ -55,6 +58,10 @@ export class OverlayManager {
 
   setApplyHandler(handler: ApplyHandler): void {
     this.onApply = handler;
+  }
+
+  setSuggestHandler(handler: SuggestHandler): void {
+    this.onSuggest = handler;
   }
 
   setDictionaryHandler(handler: DictionaryHandler): void {
@@ -97,6 +104,14 @@ export class OverlayManager {
     this.onApply?.(this.activeMatch, suggestion);
     this.hideTooltip();
     return true;
+  }
+
+  async loadSuggestions(match: GrammarMatch): Promise<string[]> {
+    if (match.replacements.length > 0) return match.replacements.map((item) => item.value);
+    if (!this.onSuggest) return [];
+    const suggestions = await this.onSuggest(match);
+    match.replacements = suggestions.map((value) => ({ value }));
+    return suggestions;
   }
 
   highlightMatch(offset: number, length: number): void {
@@ -242,6 +257,14 @@ export class OverlayManager {
       ),
     ).slice(0, 5);
     this.suggestionIndex = 0;
+    if (this.suggestions.length === 0 && match.rule.id === "LOCAL_SPELLING" && this.onSuggest) {
+      const token = ++this.suggestToken;
+      void this.onSuggest(match).then((suggestions) => {
+        if (token !== this.suggestToken || this.activeMatch !== match) return;
+        match.replacements = suggestions.map((value) => ({ value }));
+        this.showTooltip(match, rect);
+      });
+    }
 
     const word = this.activeField.getMatchText(match);
     this.tooltip.replaceChildren();

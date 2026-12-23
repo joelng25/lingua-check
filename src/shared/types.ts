@@ -96,7 +96,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   language: AUTO_LANGUAGE,
-  debounceMs: 700,
+  debounceMs: 400,
   disabledSites: [],
   personalDictionary: [],
   ignoredWordsBySite: {},

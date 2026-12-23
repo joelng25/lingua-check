@@ -11,8 +11,14 @@ async function ensureOffscreen():Promise<void> {
 export class WorkerEngine implements CorrectionEngine {
  async check(text:string,lang:string):Promise<EngineResult> {
   await ensureOffscreen();
-  const response=await chrome.runtime.sendMessage({target:"local-engine",type:"LOCAL_ENGINE_CHECK",text,lang});
+  const response=await chrome.runtime.sendMessage({target:"local-engine",type:"LOCAL_ENGINE_CHECK",text,lang,suggestions:false});
   if(!response?.ok) throw new Error(response?.error ?? "Local worker unavailable");
   return response.result;
+ }
+ async suggest(word:string,lang:string):Promise<string[]> {
+  await ensureOffscreen();
+  const response=await chrome.runtime.sendMessage({target:"local-engine",type:"LOCAL_ENGINE_SUGGEST",word,lang});
+  if(!response?.ok) throw new Error(response?.error ?? "Local worker unavailable");
+  return Array.isArray(response.result) ? response.result.filter((item:unknown)=>typeof item==="string") : [];
  }
 }

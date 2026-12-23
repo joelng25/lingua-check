@@ -29,5 +29,5 @@ export function filterMatches(
 }
 
 export function getFirstApplicableMatch(matches: GrammarMatch[]): GrammarMatch | null {
-  return matches.find((match) => match.replacements.length > 0) ?? matches[0] ?? null;
+  return matches.find((match) => match.replacements.length > 0 || match.rule.id === "LOCAL_SPELLING") ?? matches[0] ?? null;
 }

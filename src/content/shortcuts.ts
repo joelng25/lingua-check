@@ -11,6 +11,15 @@ interface ShortcutContext {
   highlightMatch: (offset: number, length: number) => void;
 }
 
+async function applyFirst(context: ShortcutContext, match: GrammarMatch): Promise<void> {
+  let replacement = match.replacements[0]?.value;
+  if (!replacement && match.rule.id === "LOCAL_SPELLING") {
+    const overlay = context.getOverlay();
+    replacement = (await overlay.loadSuggestions(match))[0];
+  }
+  if (replacement) context.applyMatch(match, replacement);
+}
+
 export function registerShortcuts(context: ShortcutContext): void {
   document.addEventListener(
     "keydown",
@@ -56,12 +65,9 @@ export function registerShortcuts(context: ShortcutContext): void {
       const match = getFirstApplicableMatch(overlay.getMatches());
       if (!match) return;
 
-      const replacement = match.replacements[0]?.value;
-      if (!replacement) return;
-
       event.preventDefault();
       event.stopPropagation();
-      context.applyMatch(match, replacement);
+      void applyFirst(context, match);
     },
     true,
   );
@@ -72,9 +78,8 @@ export function registerShortcuts(context: ShortcutContext): void {
       if (!adapter) return;
 
       const match = getFirstApplicableMatch(context.getOverlay().getMatches());
-      if (!match?.replacements[0]?.value) return;
-
-      context.applyMatch(match, match.replacements[0].value);
+      if (!match) return;
+      void applyFirst(context, match);
       return;
     }
 
@@ -88,9 +93,9 @@ export function registerShortcuts(context: ShortcutContext): void {
         replacement: string;
       };
 
-      if (typeof offset !== "number" || typeof length !== "number" || !replacement) return;
+      if (typeof offset !== "number" || typeof length !== "number") return;
 
-      context.applyRawMatch(offset, length, replacement);
+      context.applyRawMatch(offset, length, replacement || "");
       return;
     }
 

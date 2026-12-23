@@ -1,6 +1,7 @@
 import { RemoteEngine } from "../engines/remote";
 import { resolveApiUrl } from "../shared/constants";
 import { selectEngine } from "../engines/select";
+import { WorkerEngine } from "../engines/worker-client";
 import { filterMatches } from "../shared/match-filters";
 import {
   clearPanelStateForTab,
@@ -38,6 +39,27 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if(message?.target === "local-engine") return false;
+  if (message.type === "SUGGEST_WORD") {
+    void (async () => {
+      try {
+        const settings = await getSettings();
+        const hostname = sender.url ? new URL(sender.url).hostname : "";
+        if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
+        const word = message.payload?.word;
+        const lang = typeof message.payload?.lang === "string" ? message.payload.lang : settings.language;
+        if (typeof word !== "string" || !word.trim() || word.length > 40) throw new Error("Invalid suggest request");
+        if (settings.remoteEnabled) {
+          sendResponse({ ok: true, suggestions: [] });
+          return;
+        }
+        const suggestions = await new WorkerEngine().suggest(word, lang);
+        sendResponse({ ok: true, suggestions });
+      } catch (error) {
+        sendResponse({ ok: false, error: error instanceof Error ? error.message : "Unknown error", suggestions: [] });
+      }
+    })();
+    return true;
+  }
   if (message.type === "CHECK_TEXT") {
     const request = message.payload as CheckRequest;
 

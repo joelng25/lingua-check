@@ -18,14 +18,20 @@ function getWorker():Worker {
  return worker;
 }
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
- if(message?.target!=="local-engine" || message.type!=="LOCAL_ENGINE_CHECK") return false;
+ if(message?.target!=="local-engine" || (message.type!=="LOCAL_ENGINE_CHECK" && message.type!=="LOCAL_ENGINE_SUGGEST")) return false;
  if(sender.id!==chrome.runtime.id || sender.tab) return false;
  const id=++sequence;
  const timer=setTimeout(()=>stop("Local worker timeout"),20000);
  pending.set(id,{resolve:sendResponse,timer});
  try {
-  if(typeof message.text!=="string" || message.text.length>2500 || typeof message.lang!=="string") throw new Error("Invalid local request");
-  getWorker().postMessage({id,text:message.text,lang:message.lang});
+  if(typeof message.lang!=="string") throw new Error("Invalid local request");
+  if(message.type==="LOCAL_ENGINE_SUGGEST") {
+   if(typeof message.word!=="string" || message.word.length>40) throw new Error("Invalid local request");
+   getWorker().postMessage({id,kind:"suggest",word:message.word,lang:message.lang});
+  } else {
+   if(typeof message.text!=="string" || message.text.length>2500) throw new Error("Invalid local request");
+   getWorker().postMessage({id,text:message.text,lang:message.lang,suggestions:message.suggestions!==false});
+  }
  } catch {
   clearTimeout(timer);pending.delete(id);sendResponse({ok:false,error:"Local worker unavailable"});
  }

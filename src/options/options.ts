@@ -201,7 +201,7 @@ async function init(): Promise<void> {
     }
     await saveSettings({
       language: languageSelect.value,
-      debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 700)),
+      debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 400)),
       personalDictionary,
       apiUrl,
       remoteEnabled: remoteToggle.checked,

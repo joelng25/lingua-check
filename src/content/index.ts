@@ -20,11 +20,12 @@ const activeFields = new Map<HTMLElement, FieldAdapter>();
 const ignoredOccurrences = new WeakMap<FieldAdapter, Set<string>>();
 const checkVersions = new WeakMap<FieldAdapter, number>();
 const fieldLanguages = new WeakMap<FieldAdapter, string>();
+const matchOriginals = new WeakMap<FieldAdapter, Map<string, string>>();
 
 let settingsCache: Settings = {
   enabled: true,
   language: "auto",
-  debounceMs: 700,
+  debounceMs: 400,
   disabledSites: [],
   personalDictionary: [],
   ignoredWordsBySite: {},
@@ -50,7 +51,9 @@ void bootstrap();
 
 function applyMatch(match: GrammarMatch, replacement: string): void {
   if (!activeAdapter || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
-  activeAdapter.applyReplacement(match.offset, match.length, replacement);
+  const expected = matchOriginals.get(activeAdapter)?.get(matchOccurrenceKey(match));
+  if (!expected || activeAdapter.getText().slice(match.offset, match.offset + match.length) !== expected) return;
+  activeAdapter.applyReplacement(match.offset, match.length, replacement, expected);
   void chrome.runtime.sendMessage({
     type: "RECORD_CORRECTION",
     payload: { categoryId: match.rule.category?.id ?? "UNKNOWN" },
@@ -61,16 +64,34 @@ function applyMatch(match: GrammarMatch, replacement: string): void {
 function applyRawMatch(offset: number, length: number, replacement: string): void {
   if (!activeAdapter) return;
   const match = overlay.getMatches().find((item) => item.offset === offset && item.length === length);
-  if (!match || !enabled || !isSafeToCheck(activeAdapter.element) || !match.replacements.some(item => item.value === replacement)) return;
-  activeAdapter.applyReplacement(offset, length, replacement);
-  void chrome.runtime.sendMessage({
-    type: "RECORD_CORRECTION",
-    payload: { categoryId: match?.rule.category?.id ?? "UNKNOWN" },
-  });
-  void checkField(activeAdapter);
+  if (!match || !enabled || !isSafeToCheck(activeAdapter.element)) return;
+  void (async () => {
+    if (match.replacements.length === 0) await overlay.loadSuggestions(match);
+    const chosen = replacement || match.replacements[0]?.value;
+    if (!chosen || !match.replacements.some(item => item.value === chosen)) return;
+    const expected = matchOriginals.get(activeAdapter!)?.get(matchOccurrenceKey(match));
+    if (!expected || activeAdapter!.getText().slice(offset, offset + length) !== expected) return;
+    activeAdapter!.applyReplacement(offset, length, chosen, expected);
+    void chrome.runtime.sendMessage({
+      type: "RECORD_CORRECTION",
+      payload: { categoryId: match.rule.category?.id ?? "UNKNOWN" },
+    });
+    void checkField(activeAdapter!);
+  })();
 }
 
 overlay.setApplyHandler(applyMatch);
+overlay.setSuggestHandler(async (match) => {
+  if (!activeAdapter) return [];
+  const word = activeAdapter.getMatchText(match);
+  const lang = fieldLanguages.get(activeAdapter) ?? settingsCache.language;
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "SUGGEST_WORD", payload: { word, lang } });
+    return Array.isArray(response?.suggestions) ? response.suggestions : [];
+  } catch {
+    return [];
+  }
+});
 overlay.setIgnoreSiteWordHandler((_match,word) => {
   void chrome.runtime.sendMessage({type:"IGNORE_SITE_WORD",payload:{word}}).then(() => {if(activeAdapter) void checkField(activeAdapter);});
 });
@@ -397,6 +418,7 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
         offset: match.offset + scope.baseOffset,
       }))
       .filter((match) => !ignoredOccurrences.get(adapter)?.has(matchOccurrenceKey(match)));
+    matchOriginals.set(adapter, new Map(matches.map((match) => [matchOccurrenceKey(match), (fullText || scope.text).slice(match.offset, match.offset + match.length)])));
 
     if (response.detectedLanguage?.code) {
       fieldLanguages.set(adapter, response.detectedLanguage.code);
