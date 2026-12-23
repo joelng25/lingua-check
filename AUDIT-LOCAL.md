@@ -1,5 +1,7 @@
 # Auditoria del motor local de LinguaCheck
 
+> Historical audit of earlier development snapshots. The 2.0.0 release removes remote checking entirely; use CHANGELOG.md, README.md and store-assets/privacy.md for current behavior.
+
 Data: 23-12-2026. Treball a `feat/local-engine`, reprès amb canvis parcials.
 Base de la tasca: `a37f719`, que ja inclou els quatre commits de l'auditoria.
 `main` local continua a `fd97ceafadeaa62c9a38c8273a25261c261510d6`:

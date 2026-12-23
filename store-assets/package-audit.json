@@ -1,0 +1,285 @@
+{
+  "version": "2.0.0",
+  "archive": "lingua-check-v2.0.0.zip",
+  "zipBytes": 2443416,
+  "entryCount": 53,
+  "uncompressedBytes": 8948847,
+  "integrityPassed": true,
+  "secretsPatternsChecked": [
+    "private-key",
+    "github-token",
+    "aws-access-key",
+    "google-api-key",
+    "openai-key",
+    "credential-url"
+  ],
+  "issues": [],
+  "entries": [
+    {
+      "file": "_locales/ca/messages.json",
+      "bytes": 263,
+      "compressedBytes": 191
+    },
+    {
+      "file": "_locales/en/messages.json",
+      "bytes": 242,
+      "compressedBytes": 166
+    },
+    {
+      "file": "_locales/es/messages.json",
+      "bytes": 266,
+      "compressedBytes": 195
+    },
+    {
+      "file": "assets/ca-BNpTBxZq.js",
+      "bytes": 2926573,
+      "compressedBytes": 742185
+    },
+    {
+      "file": "assets/categories-6zlGZyht.js",
+      "bytes": 1467,
+      "compressedBytes": 535
+    },
+    {
+      "file": "assets/en-BP1Z6Txu.js",
+      "bytes": 554891,
+      "compressedBytes": 192039
+    },
+    {
+      "file": "assets/es-DloEpxHu.js",
+      "bytes": 873380,
+      "compressedBytes": 232183
+    },
+    {
+      "file": "assets/gdocs-bootstrap.ts-COm04Vf9.js",
+      "bytes": 4492,
+      "compressedBytes": 1879
+    },
+    {
+      "file": "assets/index.html-BovRWGla.js",
+      "bytes": 1913,
+      "compressedBytes": 773
+    },
+    {
+      "file": "assets/index.html-CgxatpOG.js",
+      "bytes": 3596,
+      "compressedBytes": 1370
+    },
+    {
+      "file": "assets/index.html-Ddh9w9L_.js",
+      "bytes": 3448,
+      "compressedBytes": 1382
+    },
+    {
+      "file": "assets/index.ts-loader-B3rdHG4B.js",
+      "bytes": 341,
+      "compressedBytes": 223
+    },
+    {
+      "file": "assets/index.ts-UfsOpiAj.js",
+      "bytes": 43298,
+      "compressedBytes": 12672
+    },
+    {
+      "file": "assets/index-CkWCCjSB.css",
+      "bytes": 2242,
+      "compressedBytes": 842
+    },
+    {
+      "file": "assets/local-worker-Ao0moEck.js",
+      "bytes": 31739,
+      "compressedBytes": 11259
+    },
+    {
+      "file": "assets/match-filters-DIMHbk1B.js",
+      "bytes": 482,
+      "compressedBytes": 314
+    },
+    {
+      "file": "assets/modulepreload-polyfill-B5Qt9EMX.js",
+      "bytes": 711,
+      "compressedBytes": 383
+    },
+    {
+      "file": "assets/offscreen-DYGuGtKO.js",
+      "bytes": 1332,
+      "compressedBytes": 682
+    },
+    {
+      "file": "assets/panel-state-D1E92E8N.js",
+      "bytes": 803,
+      "compressedBytes": 430
+    },
+    {
+      "file": "assets/service-worker.ts-Cm2IC5kD.js",
+      "bytes": 4586,
+      "compressedBytes": 1889
+    },
+    {
+      "file": "assets/stats-R8dbKwUr.js",
+      "bytes": 763,
+      "compressedBytes": 345
+    },
+    {
+      "file": "assets/storage-CInkofLE.js",
+      "bytes": 1942,
+      "compressedBytes": 745
+    },
+    {
+      "file": "assets/theme-C5DF4cXj.js",
+      "bytes": 194,
+      "compressedBytes": 141
+    },
+    {
+      "file": "dictionary-sources/ca/index.aff",
+      "bytes": 49922,
+      "compressedBytes": 8624
+    },
+    {
+      "file": "dictionary-sources/ca/index.dic",
+      "bytes": 2876608,
+      "compressedBytes": 732555
+    },
+    {
+      "file": "dictionary-sources/ca/license",
+      "bytes": 219,
+      "compressedBytes": 118
+    },
+    {
+      "file": "dictionary-sources/ca/package.json",
+      "bytes": 843,
+      "compressedBytes": 366
+    },
+    {
+      "file": "dictionary-sources/ca/readme.md",
+      "bytes": 3041,
+      "compressedBytes": 1274
+    },
+    {
+      "file": "dictionary-sources/en/index.aff",
+      "bytes": 3086,
+      "compressedBytes": 985
+    },
+    {
+      "file": "dictionary-sources/en/index.dic",
+      "bytes": 551762,
+      "compressedBytes": 190902
+    },
+    {
+      "file": "dictionary-sources/en/license",
+      "bytes": 15731,
+      "compressedBytes": 6213
+    },
+    {
+      "file": "dictionary-sources/en/package.json",
+      "bytes": 835,
+      "compressedBytes": 363
+    },
+    {
+      "file": "dictionary-sources/en/readme.md",
+      "bytes": 2998,
+      "compressedBytes": 1270
+    },
+    {
+      "file": "dictionary-sources/es/index.aff",
+      "bytes": 167135,
+      "compressedBytes": 25722
+    },
+    {
+      "file": "dictionary-sources/es/index.dic",
+      "bytes": 706202,
+      "compressedBytes": 206337
+    },
+    {
+      "file": "dictionary-sources/es/license",
+      "bytes": 2596,
+      "compressedBytes": 1132
+    },
+    {
+      "file": "dictionary-sources/es/package.json",
+      "bytes": 854,
+      "compressedBytes": 371
+    },
+    {
+      "file": "dictionary-sources/es/readme.md",
+      "bytes": 3004,
+      "compressedBytes": 1272
+    },
+    {
+      "file": "licenses/dictionaries-MIT.txt",
+      "bytes": 1121,
+      "compressedBytes": 663
+    },
+    {
+      "file": "licenses/LGPL-2.1.txt",
+      "bytes": 26920,
+      "compressedBytes": 9462
+    },
+    {
+      "file": "licenses/MPL-1.1.txt",
+      "bytes": 26224,
+      "compressedBytes": 8324
+    },
+    {
+      "file": "licenses/NOTICE",
+      "bytes": 1765,
+      "compressedBytes": 838
+    },
+    {
+      "file": "licenses/typo-js-BSD.txt",
+      "bytes": 1471,
+      "compressedBytes": 781
+    },
+    {
+      "file": "manifest.json",
+      "bytes": 2402,
+      "compressedBytes": 867
+    },
+    {
+      "file": "service-worker-loader.js",
+      "bytes": 49,
+      "compressedBytes": 51
+    },
+    {
+      "file": "src/icons/icon128.png",
+      "bytes": 23122,
+      "compressedBytes": 23013
+    },
+    {
+      "file": "src/icons/icon16.png",
+      "bytes": 1073,
+      "compressedBytes": 1078
+    },
+    {
+      "file": "src/icons/icon48.png",
+      "bytes": 5783,
+      "compressedBytes": 5788
+    },
+    {
+      "file": "src/offscreen/index.html",
+      "bytes": 436,
+      "compressedBytes": 274
+    },
+    {
+      "file": "src/options/index.html",
+      "bytes": 6481,
+      "compressedBytes": 2180
+    },
+    {
+      "file": "src/popup/index.html",
+      "bytes": 4265,
+      "compressedBytes": 1507
+    },
+    {
+      "file": "src/sidepanel/index.html",
+      "bytes": 1107,
+      "compressedBytes": 499
+    },
+    {
+      "file": "src/styles/overlay.css",
+      "bytes": 2828,
+      "compressedBytes": 842
+    }
+  ],
+  "limits": "Pattern scan and explicit file allowlist; not a mathematical guarantee against all possible secret formats. No matching secret values are printed."
+}

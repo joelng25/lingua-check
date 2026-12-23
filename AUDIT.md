@@ -1,5 +1,7 @@
 # Auditoria de LinguaCheck
 
+> Historical audit of earlier development snapshots. The 2.0.0 release removes remote checking entirely; use CHANGELOG.md, README.md and store-assets/privacy.md for current behavior.
+
 Data: 2026-12-23. Base local verificada: `fd97ceafadeaa62c9a38c8273a25261c261510d6`.
 Branca inicial main, arbre net, main seguia origin/main localment. No s'ha fet fetch/pull;
 no es declara que aquesta refer?ncia remota local sigui l'?ltima del servidor.

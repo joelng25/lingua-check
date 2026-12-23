@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "capturedAt": "2026-12-23T17:54:23.628Z",
+  "browser": "161.0.8219.4",
+  "viewport": {
+    "width": 1280,
+    "height": 800,
+    "scale": 1
+  },
+  "offlineFromFirstDictionaryLoad": true,
+  "suggestions": [
+    "erro",
+    "ero",
+    "error",
+    "erar",
+    "eros"
+  ],
+  "correctedSpanish": "Este texto tiene un error.\nLa revisión se hace en el navegador.",
+  "correctedEnglish": "This is a simple text.",
+  "legacyRemoteSettingsErased": true,
+  "legacyCheckSucceeded": true,
+  "unexpectedHttpRequests": [],
+  "httpRequests": [
+    {
+      "url": "https://linguacheck.test/store-demo",
+      "method": "GET",
+      "hasBody": false
+    }
+  ],
+  "pageErrors": [],
+  "method": "Unmodified production extension loaded unpacked; own demo HTML; actual local dictionary/worker results; native popup pixels on a background; no UI controls redrawn"
+}

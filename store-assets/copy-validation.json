@@ -1,0 +1,20 @@
+{
+  "ca": {
+    "titleCharacters": 40,
+    "summaryCharacters": 110,
+    "descriptionCharacters": 2460,
+    "limit": 132
+  },
+  "es": {
+    "titleCharacters": 41,
+    "summaryCharacters": 111,
+    "descriptionCharacters": 2538,
+    "limit": 132
+  },
+  "en": {
+    "titleCharacters": 33,
+    "summaryCharacters": 101,
+    "descriptionCharacters": 2270,
+    "limit": 132
+  }
+}

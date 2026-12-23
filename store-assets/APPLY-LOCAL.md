@@ -1,32 +1,5 @@
-# Aplicar la sèrie local a main, després de revisar-la
+# Publicació de la 2.0.0
 
-No s'han executat aquestes ordres. La branca feat/local-engine ja conté els canvis;
-aquest bloc és per aplicar el format-patch a main quan el propietari ho decideixi.
-Cal Bun al PATH. El patch inclou també els quatre commits d'auditoria perquè el
-main local encara no els incorpora. Si el pull ja els porta, revisar l'historial
-i l'abast del patch abans de git am; no duplicar commits ni forçar conflictes.
+Les instruccions anteriors per a la branca de desenvolupament local han quedat substituïdes per la release `release/2.0.0`, creada des de main. Aquesta versió retira també el servidor opcional.
 
-El bloc s'atura davant de qualsevol error, inclòs un conflicte de git am, i no fa
-reset automàtic. El push només té lloc si passen les comprovacions prèvies.
-Publicar una versió de Web Store i la política corresponent continua sent un pas
-separat del propietari.
-
-```powershell
-cd C:\Users\joeln\Documents\GitHub\lingua-check
-if (git status --porcelain) { throw 'Conserva els canvis locals abans de continuar' }
-git switch main
-if ($LASTEXITCODE -ne 0) { throw 'No s’ha canviat de branca' }
-git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw 'Pull fallit' }
-git am --3way "C:\Users\joeln\Documents\GitHub\lingua-check\release\lingua-check-local.patch"
-if ($LASTEXITCODE -ne 0) { throw 'Revisa la història i els conflictes de git am abans de continuar' }
-npm.cmd ci
-if ($LASTEXITCODE -ne 0) { throw 'Instal·lació fallida' }
-npm.cmd run test
-if ($LASTEXITCODE -ne 0) { throw 'Tests fallits' }
-npm.cmd run typecheck
-if ($LASTEXITCODE -ne 0) { throw 'Typecheck fallit' }
-npm.cmd run build
-if ($LASTEXITCODE -ne 0) { throw 'Build fallit' }
-git push origin main
-```
+Consulta `listing.md`, `privacy.md` i `CAPTURE.md`. El lliurament a outputs/ inclou el paquet final, les comprovacions i INFORME.md amb els passos del panell i les ordres per fusionar amb fast-forward. No facis servir els recursos de la proposta antiga 1.3.5 basada en LanguageTool.

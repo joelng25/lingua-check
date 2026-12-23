@@ -1,11 +1,11 @@
-# LinguaCheck
+# LinguaCheck 2.0.0
 
 Chrome Manifest V3 extension for **local spelling checks in Catalan, Spanish and
 American English**, plus a small set of basic writing rules. TypeScript + Vite;
 no Rails, OAuth, account, AI model or backend is needed for local checking.
 
-This branch replaces the automatic public LanguageTool API with bundled Hunspell
-resources and Typo.js. Grammar coverage is narrower than LanguageTool. The UI is
+Version 2.0.0 replaces the automatic public LanguageTool API with bundled Hunspell
+resources and Typo.js. Remote checking and its optional server permissions are removed. Grammar coverage is narrower than LanguageTool. The UI is
 currently Spanish; checking supports `ca`, `es` and `en-US`.
 
 ## What it checks
@@ -28,9 +28,9 @@ correction counts remain available. Clear site-specific ignored words in Options
 
 ## Privacy in practice
 
-**Local mode is the default. Checked text is not sent outside the browser by the
-extension.** Dictionaries and language detection are local; no runtime dictionary
-downloads or analytics are used. Checks run after a pause (700 ms by default),
+**Checking is exclusively local. Checked text is not sent outside the browser by the
+extension; there is no optional server mode.** Dictionaries and language detection are local; no runtime dictionary
+downloads or analytics are used. Checks run after a pause (400 ms by default),
 with a scope of at most 2,500 UTF-16 code units. A worker runs inside an offscreen
 extension document, rather than blocking the website.
 
@@ -42,8 +42,7 @@ on confidential sites if needed.
 
 Settings, dictionary, ignored words, site domains and counters use
 `chrome.storage.local` and are not synced by the extension. An upgrade imports
-previous sync settings once, removes the old sync keys and leaves remote mode
-**off**, even if a server URL was previously saved. Unsupported legacy languages
+previous sync settings once, removes the old sync keys and discards the removed remote-mode, server URL and remote-level settings, including values already stored locally. Unsupported legacy languages
 become Auto; British English becomes American English. Prior sync copies and
 previous provider retention are outside this migration's control.
 
@@ -53,14 +52,11 @@ close and by Chrome session lifecycle. Dictionaries stay loaded while the worker
 lives; suggestion memoization is cleared after each check. Local storage is not
 application-level encrypted. Exporting a dictionary creates a local text file.
 
-**Optional own server:** explicitly enable it in Options, enter your LanguageTool
-URL and grant access to that origin. The selected scope is then posted to that
-server; it can contain personal communications or other personal data. Its
-operator can see your IP and controls retention. No automatic fallback sends
-text remotely if the local engine fails. Disable the option to return to local
-checking. The public `languagetool.org` service is rejected. HTTPS is required,
-except HTTP on `localhost` / `127.0.0.1`. The Test button sends only a fixed sample.
-Opening privacy/source links makes an ordinary browser navigation.
+There is no remote engine, server-test command, server URL setting or runtime
+dictionary download in this release. The extension CSP sets `connect-src 'none'`.
+Opening privacy/source links makes an ordinary navigation without attaching the
+checked text. The website itself may independently transmit what you type; the
+extension cannot prevent that.
 
 Policy source: [docs/index.html](docs/index.html). The
 [live policy](https://joelng25.github.io/lingua-check/) describes the published
@@ -110,20 +106,17 @@ Windows; ordinary builds use the committed icons.
 
 ```text
 Content/site adapter → CHECK_TEXT → background → CorrectionEngine
-                                                ├─ Local (default)
-                                                │  offscreen document → Web Worker
-                                                │  → lazy bundled dictionary + rules
-                                                └─ Own server (explicit opt-in)
-                                                   HTTPS LanguageTool JSON API
+                                                └─ offscreen document → Web Worker
+                                                   → lazy bundled dictionary + rules
 Results → shared dictionary/rule filters → overlay, badge, side panel
 ```
 
-`src/engines/types.ts` defines `CorrectionEngine.check(text, lang)`; both engines
-return matches with UTF-16 ranges, category, message and suggestions. The content
+`src/engines/types.ts` defines `CorrectionEngine.check(text, lang)`; the engine
+returns matches with UTF-16 ranges, category, message and suggestions. The content
 script does not choose providers. Responses for old checks, changed text or
 changed settings are discarded. Settings changes clear the background cache.
 `src/engines/`, `src/offscreen/` and `scripts/prepare-dictionaries.mjs` implement
-local processing; `src/shared/checker.ts` validates optional remote responses.
+local processing. Legacy remote settings are erased by `src/shared/storage.ts`.
 
 Local language detection is a small word/character heuristic, not a statistical
 model. Short/ambiguous text defaults to English; choose a language manually when
@@ -151,8 +144,9 @@ field discovery, before checking and before applying a correction.
 - `activeTab`: current URL for per-site controls after a toolbar action; replaces `tabs`.
 - `offscreen`: hosts the dedicated local worker; only runtime messaging is used there.
 - Content scripts on `<all_urls>`: editable-field support across sites, top frame only.
-- Optional HTTPS origins and loopback HTTP origins: own-server access requested only
-  when the user configures/tests that server. No required API host permission.
+- No server `host_permissions` or `optional_host_permissions`.
+- `connect-src 'none'` blocks extension-page connections, including the background
+  and offscreen local engine. Packaged JavaScript dictionary imports stay local.
 
 The extension CSP permits packaged scripts/workers only: no eval, remote code or
 WASM exception. Offscreen `connect-src 'none'` also restricts network connections.
@@ -178,12 +172,22 @@ The corresponding source is distributed inside the package, alongside the
 serialized data chunks. Primary projects: [Typo.js](https://github.com/cfinke/Typo.js),
 [dictionaries](https://github.com/wooorm/dictionaries).
 
-## Release drafts
+## Release 2.0.0
 
-[store-assets/listing.md](store-assets/listing.md) contains new ca/es/en copy;
-[store-assets/privacy.md](store-assets/privacy.md) contains privacy-tab text.
-These are drafts for the local-engine release, not statements that the currently
-published version is local. The owner must choose a new version, review permissions,
-publish the matching policy and update the store. No push or publication is automatic.
+This is a prepared release, not evidence that the store has published it. Run the
+commands above, then `npm run package:store`; the upload is
+`release/lingua-check-v2.0.0.zip`. Do not upload the repository or `store-assets/`.
+
+[CHANGELOG.md](CHANGELOG.md) describes the release. [store-assets/listing.md](store-assets/listing.md)
+contains ca/es/en store copy; [store-assets/privacy.md](store-assets/privacy.md)
+contains permission justifications and local-data disclosure. `_locales` metadata
+under `public/` enables those listing languages; the product UI remains Spanish.
+Four real browser captures and both promotional image sizes are in `store-assets/`.
+The capture script and validation evidence are documented in [store-assets/CAPTURE.md](store-assets/CAPTURE.md).
+
+The public privacy page must be updated from `docs/index.html` before submitting
+the new package. Chrome also requires disclosure of data processed only locally;
+do not describe text processing and saved local statistics as no data handling.
+Publishing, pushing, merging and updating the developer dashboard remain manual.
 
 Contact: **joelnogao625@gmail.com**.

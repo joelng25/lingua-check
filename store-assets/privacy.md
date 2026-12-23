@@ -1,49 +1,41 @@
-# Privacy tab draft — local-engine release
+# LinguaCheck 2.0.0 — privacitat i permisos
 
-Do not claim that the currently published API version already works locally.
-Apply with the matching package/policy after the owner's review; nothing here
-updates the Web Store dashboard.
+## Finalitat única (English, ready to paste)
 
-Single purpose (English, paste-ready):
+Check spelling in supported editable web fields locally, in Catalan, Spanish and US English, and let users review and apply dictionary suggestions and a limited set of basic writing rules.
 
-> Check spelling in Catalan, Spanish and American English, with a few basic writing rules, in supported web text fields.
+## Tractament de dades (English, ready to paste)
 
-Data use disclosure (English, paste-ready):
+LinguaCheck 2.0.0 processes editable text only inside the browser, using bundled dictionaries and a packaged local worker. It has no remote provider, no server URL setting, no content upload, no analytics and no runtime dictionary downloads. No checked text is sent in HTTP requests or to LanguageTool. An extension content security policy disallows external connections. Normal visits to a source or privacy-policy link are user-initiated browser navigations and do not attach the checked text.
 
-> LinguaCheck reads editable-field text to offer spelling suggestions and a small set of basic writing rules. Local mode is the default: bundled dictionaries and language detection run in the browser, and checked text is not sent to the developer or an external checking service. Settings, personal dictionary, ignored rules, site preferences and correction counters are stored locally without extension sync. Temporary previews and suggestions are kept in browser session storage or memory. No analytics, advertising, user accounts or model training are used. If you explicitly configure, authorize and enable your own LanguageTool server, the selected text scope is sent to that server; its operator can see the text and your IP address and controls retention. Remote mode is off by default and is never enabled automatically after a local error. Sensitive-field filters reduce exposure but cannot identify all personal information in ordinary prose. You can disable checking globally or per website.
+Settings, personal dictionary entries, ignored rules, per-site words and disabled-site domains are saved in chrome.storage.local. Local correction statistics are also stored on the device. Text scopes and results are cached temporarily in the background process (up to 40 recent scopes); side-panel snippets and the current site domain use chrome.storage.session and are cleared on navigation/tab close and by the browser session lifecycle. Dictionary export creates a user-requested local file. No data is sent to the developer, sold, used for advertising or used for credit decisions.
 
-Text en català:
+During an upgrade, old Chrome sync settings may be read once to preserve user preferences, copied to local storage and their old sync keys removed. Remote opt-in, server URL and remote checking level are discarded, including when already present in local settings. The extension never writes new checked text or preferences to sync. Data previously sent by older versions and historical sync copies are outside the 2.0.0 release's control. Websites may independently transmit the text typed into their own fields; this policy describes the extension's behavior.
 
-> LinguaCheck llegeix text de camps editables per oferir suggeriments d'ortografia i unes regles bàsiques. Per defecte, els diccionaris i la detecció d'idioma s'executen al navegador i no s'envia el text al desenvolupador ni a un servei extern. La configuració, el diccionari, les regles, les preferències per lloc i els comptadors es desen localment, sense sincronització de l'extensió. Els fragments del panell són temporals. No hi ha telemetria, anuncis, comptes ni entrenament de models. Només si configures, autoritzes i actives el teu propi servidor LanguageTool s'hi envia el fragment revisat. L'operador pot veure el text i la IP i controla la retenció. Els filtres de camps sensibles no reconeixen totes les dades personals dins de prosa normal. Pots desactivar la revisió globalment o per lloc.
+## Permisos: justificacions preparades
 
-Texto en español:
+| Permís o accés | Justificació en anglès |
+|---|---|
+| storage | Stores settings, personal dictionary entries, per-site preferences and correction counts locally, and keeps temporary panel state in session storage. Reads and removes legacy sync keys during migration; no newly written settings or text use sync. |
+| sidePanel | Displays the current tab's local spelling suggestions and basic-rule alerts so the user can review and apply them. |
+| activeTab | Reads the active tab URL after a toolbar action to enable or disable checking for that site and associate the side panel with the current tab. It is not used to upload browsing history. |
+| offscreen | Hosts a packaged offscreen extension document with the dedicated spelling worker so dictionary initialization and suggestion generation do not block the website. It uses runtime messaging with the background script. |
+| Content scripts on all_urls | Locates supported editable fields and renders local underlines and suggestions in the top-level page. Recognized sensitive, private, disabled and readonly fields are excluded. This broad page access provides the extension's core cross-site function, not an external network endpoint. |
+| Google Docs MAIN-world bridge | The existing packaged adapter enables access to editor text where that editor supports it; it does not load external code or guarantee that all Google Docs interfaces work. |
 
-> LinguaCheck lee texto de campos editables para ofrecer sugerencias ortográficas y unas reglas básicas. Por defecto, los diccionarios y la detección de idioma se ejecutan en el navegador y no se envía el texto al desarrollador ni a un servicio externo. La configuración, el diccionario, las reglas, las preferencias por sitio y los contadores se guardan localmente, sin sincronización de la extensión. Los fragmentos del panel son temporales. No hay telemetría, anuncios, cuentas ni entrenamiento de modelos. Solo si configuras, autorizas y activas tu propio servidor LanguageTool se envía el fragmento revisado. El operador puede ver el texto y la IP y controla la retención. Los filtros de campos sensibles no reconocen todos los datos personales en prosa normal. Puedes desactivar la revisión globalmente o por sitio.
+No hi ha `tabs`, `host_permissions` d'API ni `optional_host_permissions` de servidors. Els content scripts continuen declarant accés ampli a pàgines: no diguis que l'extensió no té accés al contingut web.
 
-Permission explanations:
+## Caselles del panell
 
-- storage: local settings, dictionary, site preferences/counters and temporary panel state; one-time import/removal of legacy sync settings.
-- sidePanel: show the current field's suggestions.
-- activeTab: identify the current site for the popup's per-site control following a user action; no broad tabs permission.
-- offscreen: run a packaged spelling worker in an extension document, away from the website UI.
-- content script matches: detect supported editable fields and display corrections across websites, top frame only.
-- optional HTTPS/loopback HTTP origins: request only the specific own-server origin the user chooses, after showing the transmission notice. No required public API host permission.
+La política de Chrome exigeix declarar també el tractament **local**. No escullis una declaració general que digui que l'extensió no tracta ni utilitza cap dada d'usuari.
 
-Policy source: docs/index.html. Intended URL: https://joelng25.github.io/lingua-check/.
-Remote code: none; packaged scripts/dictionaries only, optional server returns JSON.
+- **Contingut del lloc web**: text editable revisat i fragments de suggeriments, només locals.
+- **Comunicacions personals**: els camps compatibles poden contenir missatges o correus redactats per l'usuari; també es processen només localment.
+- **Activitat de l'usuari**: recompte local de correccions per categoria, sense telemetria ni registre remot de pulsacions.
+- **Historial de navegació / context del lloc**, si el formulari l'inclou per a dominis/URL: el domini del lloc actual i els dominis configurats per l'usuari es fan servir per als controls per lloc; no hi ha una base d'historial complet ni transmissió a servidors. Descriu aquest abast limitat.
 
-Owner decisions before submission:
+Declara que no es venen les dades, que no es fan servir per a finalitats alienes a la funció i que no s'utilitzen per decidir solvència. **Codi remot: No.** Tot el JS, el worker i els diccionaris es distribueixen al paquet. No afegeixis una afirmació sobre xifrat propi de l'emmagatzematge: l'extensió no l'implementa.
 
-- Review the live dashboard's current data categories against actual handling,
-  including website content, user-entered content/personal communications and
-  personal information that ordinary prose may contain. Do not select blanket
-  "no user data" solely because default processing is local.
-- Confirm Limited Use declarations describe correction only: no data sale,
-  advertising, unrelated use or human review by the developer. Optional server
-  processing must also be disclosed; do not silently omit this feature.
-- Publish the revised policy and package together and choose a new version.
+Política de privacitat: https://joelng25.github.io/lingua-check/ — publica primer `docs/index.html` de la 2.0.0. La política actual de versions anteriors no substitueix aquesta actualització.
 
-Chrome's policy FAQ explicitly requires disclosure even for local-only data
-handling: https://developer.chrome.com/docs/webstore/program-policies/user-data-faq .
-This is prepared factual copy, not a completed dashboard submission or a legal
-certification.
+Fonts: [Camps de privacitat](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy/) i [FAQ: tractament local de dades](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq/).

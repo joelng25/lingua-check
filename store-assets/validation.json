@@ -1,0 +1,84 @@
+{
+  "checkedAt": "2026-12-23T17:54:28.660Z",
+  "images": [
+    {
+      "file": "01-local-catalan.png",
+      "width": 1280,
+      "height": 800,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    },
+    {
+      "file": "02-local-suggestions.png",
+      "width": 1280,
+      "height": 800,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    },
+    {
+      "file": "03-local-popup.png",
+      "width": 1280,
+      "height": 800,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    },
+    {
+      "file": "04-local-options.png",
+      "width": 1280,
+      "height": 800,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    },
+    {
+      "file": "icon-128.png",
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "hasAlpha": true,
+      "format": "png"
+    },
+    {
+      "file": "promo-1400x560.png",
+      "width": 1400,
+      "height": 560,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    },
+    {
+      "file": "promo-440x280.png",
+      "width": 440,
+      "height": 280,
+      "channels": 3,
+      "hasAlpha": false,
+      "format": "png"
+    }
+  ],
+  "locales": [
+    {
+      "requested": "ca",
+      "browserLanguage": "ca",
+      "name": "LinguaCheck – Corrector ortogràfic local",
+      "summary": "Ortografia local en català, castellà i anglès dels EUA, amb regles bàsiques. Sense enviar el text a servidors.",
+      "summaryCharacters": 110
+    },
+    {
+      "requested": "es",
+      "browserLanguage": "es",
+      "name": "LinguaCheck – Corrector ortográfico local",
+      "summary": "Ortografía local en catalán, español e inglés de EE. UU., con reglas básicas. Sin enviar el texto a servidores.",
+      "summaryCharacters": 111
+    },
+    {
+      "requested": "en",
+      "browserLanguage": "en-US",
+      "name": "LinguaCheck – Local spell checker",
+      "summary": "Local spelling in Catalan, Spanish and US English, with basic writing rules. No text sent to servers.",
+      "summaryCharacters": 101
+    }
+  ]
+}

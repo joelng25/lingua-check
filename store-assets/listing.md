@@ -1,62 +1,126 @@
-# Local-engine release listing drafts
+# LinguaCheck 2.0.0 — fitxa de la variant exclusivament local
 
-Do not apply these texts to the currently published API-based version. Publish
-only with a matching local-engine package and privacy policy. Version unchanged
-in this branch: the owner chooses and publishes the release.
+Paquet preparat, encara no publicat. Les descripcions corresponen a la 2.0.0, no a versions anteriors amb servei remot. El títol i el resum curt provenen del manifest localitzat; enganxa al panell només la descripció llarga de cada idioma.
 
-## Català
+## ca
 
-Nom: LinguaCheck — Ortografia local (CA, ES, EN)
+### Títol
 
-Text curt:
-> Revisa l'ortografia en català, castellà i anglès i algunes regles bàsiques. Correcció local; servidor propi opcional.
+```text
+LinguaCheck – Corrector ortogràfic local
+```
 
-Text llarg:
+### Resum curt (110/132)
 
-LinguaCheck revisa l'ortografia mentre escrius en camps de text compatibles del web. Els diccionaris de català, castellà i anglès dels Estats Units estan inclosos a l'extensió: el mode local funciona sense connexió i no envia el text a un servei extern.
+```text
+Ortografia local en català, castellà i anglès dels EUA, amb regles bàsiques. Sense enviar el text a servidors.
+```
 
-Mostra subratllats, suggeriments i un panell lateral. Pots aplicar una proposta amb un clic o Ctrl+. (Cmd+. al Mac), afegir paraules al diccionari personal, ignorar regles o paraules per lloc i desactivar la revisió en un lloc concret.
+### Descripció llarga
 
-Les regles bàsiques avisen de paraules repetides, espais dobles, algunes majúscules després de punt, signes d'obertura en castellà i unes poques contraccions i apòstrofs. No és un corrector de gramàtica avançada, no reescriu textos i no usa IA. Revisa cada suggeriment: pot haver-hi falsos positius i errors que no detecta.
+```text
+LinguaCheck 2.0.0 revisa l’ortografia en català, castellà i anglès dels Estats Units amb diccionaris inclosos a l’extensió. La revisió es fa al navegador i funciona sense connexió després d’instal·lar-la. L’extensió no envia el text a servidors i no inclou cap mode remot.
 
-La detecció local d'idioma és senzilla; pots triar l'idioma manualment. La interfície és en castellà. Els editors complexos poden tenir limitacions; no es garanteix suport a tots els camps, iframes o Shadow DOM.
+QUÈ OFEREIX
+• Subratllats de possibles errors i fins a cinc suggeriments per paraula desconeguda.
+• Regles bàsiques per a paraules repetides, espais dobles i algunes majúscules i signes de puntuació.
+• Algunes contraccions en català i castellà i casos limitats d’apòstrof en català.
+• Panell lateral, diccionari personal, regles ignorades i paraules ignorades per lloc web.
+• Activació per lloc web i drecera Ctrl+. (Cmd+. al Mac) per aplicar una proposta.
+• Importació i exportació del diccionari personal i recompte local de correccions.
 
-Privacitat: el mode local és el predeterminat. Preferències, diccionari i comptadors es desen al navegador sense sincronització de l'extensió. No hi ha telemetria ni anuncis. Opcionalment pots configurar i activar el teu propi servidor LanguageTool; només llavors el fragment revisat s'envia al servidor autoritzat. Consulta la política de privacitat per als detalls.
+IDIOMES I COMPATIBILITAT
+El motor local admet ca, es i en-US. La detecció automàtica és una heurística senzilla: en textos curts o ambigus pot fallar; pots triar l’idioma manualment. La interfície és en castellà.
+Funciona amb camps de text estàndard, àrees de text i elements contenteditable compatibles del marc principal. Alguns editors complexos poden no funcionar correctament. No s’ofereix compatibilitat garantida amb Google Docs, Gmail ni qualsevol altre servei concret. No recorre els iframes generals ni el Shadow DOM dels llocs web.
 
-## Español
+LÍMITS
+És un corrector ortogràfic amb regles bàsiques, no un revisor gramatical complet ni una eina de reescriptura. No analitza el significat ni la concordança avançada. Noms propis, citacions, codi i abreviatures poden generar falsos positius. Revisa les propostes abans d’aplicar-les. Cada comprovació tracta un fragment de fins a 2.500 unitats UTF-16 i limita els avisos ortogràfics a 30; algunes paraules llargues no tenen suggeriments.
 
-Nombre: LinguaCheck — Ortografía local (CA, ES, EN)
+PRIVACITAT
+L’extensió processa el text localment. Els diccionaris ja són dins del paquet; no hi ha enviament del text, consultes a LanguageTool, descàrregues de diccionaris durant l’ús ni analítica. Les preferències i estadístiques són locals; fragments i resultats es conserven temporalment per mostrar les correccions. S’exclouen els camps sensibles reconeguts, però aquests filtres no detecten tota la informació confidencial. El lloc web on escrius pot enviar el text pel seu compte; LinguaCheck no controla el seu comportament.
 
-Texto corto:
-> Revisa ortografía en catalán, español e inglés y algunas reglas básicas. Corrección local; servidor propio opcional.
+Política de privacitat: https://joelng25.github.io/lingua-check/
+Codi i informació: https://github.com/joelng25/lingua-check
+```
 
-Texto largo:
+## es
 
-LinguaCheck revisa la ortografía mientras escribes en campos de texto compatibles de la web. Los diccionarios de catalán, español e inglés de Estados Unidos vienen incluidos: el modo local funciona sin conexión y no envía el texto a un servicio externo.
+### Títol
 
-Muestra subrayados, sugerencias y un panel lateral. Aplica una propuesta con un clic o Ctrl+. (Cmd+. en Mac), añade palabras al diccionario personal, ignora reglas o palabras por sitio y desactiva la revisión en sitios concretos.
+```text
+LinguaCheck – Corrector ortográfico local
+```
 
-Las reglas básicas avisan de palabras repetidas, espacios dobles, algunas mayúsculas después de punto, signos de apertura en español y unas pocas contracciones y apóstrofos. No ofrece gramática avanzada, reescritura ni IA. Revisa cada sugerencia: puede haber falsos positivos y errores sin detectar.
+### Resum curt (111/132)
 
-La detección local de idioma es sencilla; puedes elegirlo manualmente. La interfaz está en español. Los editores complejos pueden tener limitaciones; no se garantiza soporte para todos los campos, iframes o Shadow DOM.
+```text
+Ortografía local en catalán, español e inglés de EE. UU., con reglas básicas. Sin enviar el texto a servidores.
+```
 
-Privacidad: el modo local está activado por defecto. Preferencias, diccionario y contadores se guardan en el navegador sin sincronización de la extensión. No hay telemetría ni anuncios. Opcionalmente puedes configurar y activar tu propio servidor LanguageTool; solo entonces se envía el fragmento revisado al servidor autorizado. Consulta los detalles en la política de privacidad.
+### Descripció llarga
 
-## English
+```text
+LinguaCheck 2.0.0 revisa la ortografía en catalán, español e inglés de Estados Unidos con diccionarios incluidos en la extensión. La revisión se hace en el navegador y funciona sin conexión después de instalarla. La extensión no envía el texto a servidores y no incluye ningún modo remoto.
 
-Name: LinguaCheck — Local spelling (CA, ES, EN)
+QUÉ OFRECE
+• Subrayados de posibles errores y hasta cinco sugerencias por palabra desconocida.
+• Reglas básicas para palabras repetidas, espacios dobles y algunas mayúsculas y signos de puntuación.
+• Algunas contracciones en catalán y español y casos limitados de apóstrofo en catalán.
+• Panel lateral, diccionario personal, reglas ignoradas y palabras ignoradas por sitio web.
+• Activación por sitio web y atajo Ctrl+. (Cmd+. en Mac) para aplicar una propuesta.
+• Importación y exportación del diccionario personal y recuento local de correcciones.
 
-Short description:
-> Check Catalan, Spanish and English spelling with a few basic rules. Local by default; optional own server.
+IDIOMAS Y COMPATIBILIDAD
+El motor local admite ca, es y en-US. La detección automática es una heurística sencilla: puede fallar en textos cortos o ambiguos; puedes elegir el idioma manualmente. La interfaz está en español.
+Funciona con campos de texto estándar, áreas de texto y elementos contenteditable compatibles del marco principal. Algunos editores complejos pueden no funcionar correctamente. No se garantiza compatibilidad con Google Docs, Gmail ni ningún otro servicio concreto. No recorre los iframes generales ni el Shadow DOM de los sitios web.
 
-Long description:
+LÍMITES
+Es un corrector ortográfico con reglas básicas, no un revisor gramatical completo ni una herramienta de reescritura. No analiza el significado ni la concordancia avanzada. Los nombres propios, citas, código y abreviaturas pueden generar falsos positivos. Revisa las propuestas antes de aplicarlas. Cada comprobación procesa un fragmento de hasta 2.500 unidades UTF-16 y limita los avisos ortográficos a 30; algunas palabras largas no tienen sugerencias.
 
-LinguaCheck checks spelling as you type in supported web text fields. Catalan, Spanish and American English dictionaries are bundled with the extension: local mode works offline and does not send checked text to an external service.
+PRIVACIDAD
+La extensión procesa el texto localmente. Los diccionarios ya están en el paquete; no hay envío del texto, consultas a LanguageTool, descargas de diccionarios durante el uso ni analítica. Las preferencias y estadísticas son locales; los fragmentos y resultados se conservan temporalmente para mostrar las correcciones. Se excluyen los campos sensibles reconocidos, pero los filtros no detectan toda la información confidencial. El sitio web donde escribes puede enviar el texto por su cuenta; LinguaCheck no controla su comportamiento.
 
-Use underlines, suggestions and a side panel. Apply a suggestion with a click or Ctrl+. (Cmd+. on Mac), add words to your personal dictionary, ignore rules or words per site, and disable checking on specific sites.
+Política de privacidad: https://joelng25.github.io/lingua-check/
+Código e información: https://github.com/joelng25/lingua-check
+```
 
-Basic rules flag repeated words, double spaces, some lowercase letters after sentence punctuation, Spanish opening signs, and a few contractions and apostrophes. This is not an advanced grammar, rewriting or AI tool. Review suggestions: false positives and missed errors are possible.
+## en
 
-Local language detection is a simple heuristic; manual selection is available. The interface is currently Spanish. Complex editors may have limitations; support for every field, iframe or website Shadow DOM is not guaranteed.
+### Títol
 
-Privacy: local mode is the default. Settings, dictionary and counters stay in browser storage without extension sync. There is no telemetry or advertising. You can optionally configure and enable your own LanguageTool server; only then is the checked scope sent to that authorized server. See the privacy policy for details.
+```text
+LinguaCheck – Local spell checker
+```
+
+### Resum curt (101/132)
+
+```text
+Local spelling in Catalan, Spanish and US English, with basic writing rules. No text sent to servers.
+```
+
+### Descripció llarga
+
+```text
+LinguaCheck 2.0.0 checks spelling in Catalan, Spanish and US English using dictionaries included in the extension. Checking happens in your browser and works offline after installation. The extension does not send text to servers and has no remote mode.
+
+FEATURES
+• Underlines for possible errors and up to five suggestions for an unknown word.
+• Basic rules for repeated words, double spaces and some capitalization and punctuation issues.
+• A few Catalan and Spanish contractions and limited Catalan apostrophe cases.
+• Side panel, personal dictionary, ignored rules and per-site ignored words.
+• Per-site controls and Ctrl+. (Cmd+. on Mac) to apply a suggestion.
+• Personal dictionary import/export and local correction counts.
+
+LANGUAGES AND COMPATIBILITY
+The local engine supports ca, es and en-US. Automatic detection uses a simple heuristic and can be wrong for short or ambiguous text; you can select the language manually. The interface is in Spanish.
+Supported fields include standard text inputs, textareas and compatible contenteditable elements in the top-level frame. Some complex editors may not work correctly. Compatibility with Google Docs, Gmail or any other specific service is not guaranteed. General iframes and website Shadow DOM are not traversed.
+
+LIMITS
+This is a spell checker with basic rules, not a complete grammar reviewer or rewriting tool. It does not analyze meaning or advanced agreement. Proper names, quotations, code and abbreviations can cause false positives. Review suggestions before applying them. Each check handles a scope of up to 2,500 UTF-16 units and up to 30 spelling alerts; some long words have no suggestions.
+
+PRIVACY
+The extension processes text locally. Dictionaries are bundled; there is no text transmission, LanguageTool request, runtime dictionary download or analytics. Preferences and statistics stay local; snippets and results are temporarily retained to show corrections. Recognized sensitive fields are excluded, but these filters cannot detect all confidential information. The website you type into may transmit text independently; LinguaCheck does not control that website.
+
+Privacy policy: https://joelng25.github.io/lingua-check/
+Source code and information: https://github.com/joelng25/lingua-check
+```
