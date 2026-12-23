@@ -14,6 +14,9 @@ export interface MatchRule {
 }
 
 export interface GrammarMatch {
+  language?: 'ca'|'es'|'en';
+  confidence?: 'high' | 'review';
+  evidence?: {subject:string;plural:boolean;gender?:'m'|'f'|'common';kind?:'noun'|'person'};
   message: string;
   shortMessage: string;
   offset: number;
@@ -55,6 +58,9 @@ export interface CheckResponse {
 }
 
 export interface PanelMatchItem {
+  canApply?:boolean;
+  confidence?: GrammarMatch['confidence'];
+  evidence?: GrammarMatch['evidence'];
   offset: number;
   length: number;
   message: string;
@@ -78,6 +84,8 @@ export interface PanelState {
 import { AUTO_LANGUAGE } from "./language";
 
 export interface Settings {
+  uiLanguage: 'system'|'ca'|'es'|'en';
+  languageMode: 'fixed'|'multilingual';
   enabled: boolean;
   /** `auto` = local heuristic; otherwise ca, es or en-US. */
   language: string;
@@ -90,6 +98,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  uiLanguage: 'system',
+  languageMode: 'multilingual',
   enabled: true,
   language: AUTO_LANGUAGE,
   debounceMs: 400,

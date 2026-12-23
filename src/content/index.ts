@@ -1,8 +1,10 @@
 import { matchOccurrenceKey } from "../shared/match-filters";
 import { toPanelMatchItems } from "../shared/panel-state";
 import { getSettings, isSiteDisabled } from "../shared/storage";
-import type { GrammarMatch, Settings } from "../shared/types";
+import { DEFAULT_SETTINGS,type GrammarMatch,type Settings } from "../shared/types";
 import { FieldCheckGate, type CheckTimers } from "./check-gate";
+import {t,setUiLanguage} from '../shared/i18n';
+import {FieldPauseState} from './field-pause';
 import {isFieldComposing,setFieldComposing} from "./composition";
 import { createFieldAdapter, getFieldSelection, isSafeToCheck, type FieldAdapter } from "./field-adapter";
 import { OverlayManager } from "./overlay";
@@ -29,6 +31,26 @@ const checkTimers: CheckTimers = {
   clearTimeout: (id) => window.clearTimeout(id),
 };
 const activeFields = new Map<HTMLElement, FieldAdapter>();
+const pauses=new FieldPauseState();
+const pauseTimers=new Map<HTMLElement,number>();
+const resumeButtons=new Map<HTMLElement,HTMLButtonElement>();
+function layoutResumeButtons():void {let index=0;for(const button of resumeButtons.values()) button.style.bottom=`${16+index++*44}px`;}
+function pauseField(adapter:FieldAdapter):void {
+  pauses.pause(adapter.element);
+  checkGate.beginImmediate(adapter,checkTimers);overlay.clear();syncPanel('',[]);updateBadge(0);
+  if(pauseTimers.has(adapter.element)) window.clearTimeout(pauseTimers.get(adapter.element));
+  const resume=(fromButton=false)=>{
+    pauses.resume(adapter.element);pauseTimers.delete(adapter.element);resumeButtons.get(adapter.element)?.remove();resumeButtons.delete(adapter.element);layoutResumeButtons();
+    if(enabled&&adapter.element.isConnected&&isSafeToCheck(adapter.element)&&(fromButton||activeAdapter===adapter||isFieldFocused(adapter))) {if(fromButton)adapter.element.focus();activeAdapter=adapter;recheckImmediately(adapter);}
+  };
+  pauseTimers.set(adapter.element,window.setTimeout(()=>resume(),15*60*1000));
+  resumeButtons.get(adapter.element)?.remove();const resumeButton=document.createElement('button');resumeButton.type='button';resumeButton.className='lc-resume-field';
+  resumeButton.textContent=t('Reanudar campo');resumeButton.title=t('Campo pausado. Se reanudará automáticamente.');
+  Object.assign(resumeButton.style,{position:'fixed',bottom:'16px',right:'16px',zIndex:'2147483647'});
+  resumeButton.addEventListener('click',()=>{window.clearTimeout(pauseTimers.get(adapter.element));resume(true);});document.body.appendChild(resumeButton);
+  resumeButtons.set(adapter.element,resumeButton);layoutResumeButtons();
+}
+overlay.setPauseHandler(pauseField);
 const ignoredOccurrences = new WeakMap<FieldAdapter, Set<string>>();
 const fieldLanguages = new WeakMap<FieldAdapter, string>();
 const matchOriginals = new WeakMap<FieldAdapter, Map<string, string>>();
@@ -36,6 +58,7 @@ const settledApplyText = new WeakMap<FieldAdapter, string>();
 let ignoreApplyInput: FieldAdapter | null = null;
 
 let settingsCache: Settings = {
+  ...DEFAULT_SETTINGS,
   enabled: true,
   language: "auto",
   debounceMs: 400,
@@ -51,6 +74,7 @@ let siteAdapter = getSiteAdapter();
 
 async function bootstrap(): Promise<void> {
   settingsCache = await getSettings();
+  setUiLanguage(settingsCache.uiLanguage);
   siteAdapter = getSiteAdapter();
   enabled = settingsCache.enabled && !isSiteDisabled(location.hostname, settingsCache.disabledSites);
   setNativeSpellcheckSuppressed(enabled);
@@ -60,7 +84,7 @@ async function bootstrap(): Promise<void> {
 void bootstrap();
 
 function applyMatch(match: GrammarMatch, replacement: string): void {
-  if (!activeAdapter || activeAdapter.canApply===false || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
+  if (!activeAdapter || pauses.isPaused(activeAdapter.element) || activeAdapter.canApply===false || !enabled || !isSafeToCheck(activeAdapter.element) || !overlay.getMatches().includes(match)) return;
   const expected = matchOriginals.get(activeAdapter)?.get(matchOccurrenceKey(match));
   if (expected===undefined || activeAdapter.getText().slice(match.offset, match.offset + match.length) !== expected) return;
   applyReplacementAndRefresh(activeAdapter, match, replacement, expected);
@@ -84,12 +108,13 @@ function applyRawMatch(offset: number, length: number, replacement: string): voi
 overlay.setApplyHandler(applyMatch);
 overlay.setSuggestHandler(async (match) => {
   const adapter=activeAdapter;
-  if (!adapter || !enabled || !isSafeToCheck(adapter.element)) return [];
+  if (!adapter || pauses.isPaused(adapter.element) || !enabled || !isSafeToCheck(adapter.element)) return [];
   const word = adapter.getMatchText(match);
-  const lang = fieldLanguages.get(adapter) ?? settingsCache.language;
+  const lang = match.language ?? fieldLanguages.get(adapter) ?? settingsCache.language;
   const version=checkGate.version(adapter);
   try {
-    const response = await chrome.runtime.sendMessage({ type: "SUGGEST_WORD", payload: { word, lang } });
+    const context=adapter.getText().slice(Math.max(0,match.offset-160),match.offset+match.length+160);
+    const response = await chrome.runtime.sendMessage({ type: "SUGGEST_WORD", payload: { word, lang, context } });
     if(!enabled || activeAdapter!==adapter || !isSafeToCheck(adapter.element) || checkGate.version(adapter)!==version || adapter.getMatchText(match)!==word) return [];
     return Array.isArray(response?.suggestions) ? response.suggestions : [];
   } catch {
@@ -224,6 +249,8 @@ document.addEventListener(
 chrome.storage.onChanged.addListener(async (_changes, areaName) => {
   if (areaName !== "local" || !_changes.settings) return;
   settingsCache = await getSettings();
+  setUiLanguage(settingsCache.uiLanguage);
+  overlay.clear();
   enabled = settingsCache.enabled && !isSiteDisabled(location.hostname, settingsCache.disabledSites);
   setNativeSpellcheckSuppressed(enabled);
 
@@ -378,6 +405,8 @@ function detachField(element: HTMLElement): void {
   if (adapter) {
     checkGate.beginImmediate(adapter, checkTimers);
   }
+  window.clearTimeout(pauseTimers.get(element));pauseTimers.delete(element);pauses.resume(element);
+  resumeButtons.get(element)?.remove();resumeButtons.delete(element);layoutResumeButtons();
   if (!handlers) { activeFields.delete(element); return; }
 
   if (handlers.onInput) element.removeEventListener("input", handlers.onInput as EventListener);
@@ -453,7 +482,7 @@ function recheckImmediately(adapter: FieldAdapter): void {
 }
 
 function scheduleCheck(adapter: FieldAdapter): void {
-  if(isFieldComposing(adapter.element)) return;
+  if(isFieldComposing(adapter.element)||pauses.isPaused(adapter.element)) {if(activeAdapter===adapter){overlay.clear();syncPanel('',[]);updateBadge(0);}return;}
   if (activeAdapter === adapter) {
     overlay.clear();
     syncPanel("", []);
@@ -483,7 +512,7 @@ function syncPanel(text: string, matches: GrammarMatch[]): void {
         hostname: location.hostname,
         textPreview: text.slice(0, 240),
         matchCount: matches.length,
-        matches: toPanelMatchItems(text, matches),
+        matches: toPanelMatchItems(text, matches).map(match=>({...match,canApply:activeAdapter?.canApply!==false})),
       },
     });
   } catch {
@@ -493,7 +522,7 @@ function syncPanel(text: string, matches: GrammarMatch[]): void {
 
 async function checkField(adapter: FieldAdapter): Promise<void> {
   const version = checkGate.bump(adapter);
-  if (!enabled || !adapter.element.isConnected || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
+  if (!enabled || pauses.isPaused(adapter.element) || !adapter.element.isConnected || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
   const scope = adapter.getCheckScope();
   const fullText = adapter.getText();
@@ -515,7 +544,7 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
       },
     });
 
-    if (!response?.ok || !enabled || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
+    if (!response?.ok || !enabled || pauses.isPaused(adapter.element) || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
     if (checkGate.version(adapter) !== version) return;
     if (fullText !== adapter.getText()) {

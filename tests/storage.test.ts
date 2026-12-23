@@ -55,3 +55,11 @@ test('single-label site names cannot inherit object prototype entries', async ()
   await ignoreWordForSite('constructor', 'word');
   expect(local.settings.ignoredWordsBySite.constructor).toEqual(['word']);
 });
+test('new UI/multilingual preferences migrate, persist and reject invalid values locally',async()=>{
+ const {local}=storage({language:'ca'});
+ expect((await getSettings()).uiLanguage).toBe('system');expect((await getSettings()).languageMode).toBe('multilingual');
+ await saveSettings({uiLanguage:'en',languageMode:'fixed'});
+ expect((await getSettings()).language).toBe('ca');expect(local.settings.uiLanguage).toBe('en');expect(local.settings.languageMode).toBe('fixed');
+ await saveSettings({uiLanguage:'remote',languageMode:'remote'} as any);
+ expect(local.settings.uiLanguage).toBe('system');expect(local.settings.languageMode).toBe('multilingual');
+});

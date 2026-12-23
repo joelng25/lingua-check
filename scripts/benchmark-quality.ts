@@ -8,7 +8,7 @@ const engine=new LocalEngine(async(lang:string)=>({
  aff:await readFile(`node_modules/dictionary-${lang}/index.aff`,'utf8'),
  dic:await readFile(`node_modules/dictionary-${lang}/index.dic`,'utf8'),
 }));
-for(const lang of ['ca','es','en']) await engine.check('hello world',lang,{suggestions:false});
+for(const [lang,text] of [['ca','aquest llibre'],['es','hola mundo'],['en','hello world']]) await engine.check(text,lang,{suggestions:false});
 const median=(values:number[])=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
 const measure=async(text:string,suggestions:boolean)=>{
  const durations:number[]=[];

@@ -1,5 +1,6 @@
 import type Typo from "typo-js";
 import type {LocalLanguage} from "./types";
+import {usageWeight,keyboardPenalty,isCollocation} from './ranking';
 
 const MAX_SUGGESTIONS = 5;
 const LETTERS: Record<LocalLanguage, readonly string[]> = {
@@ -8,7 +9,7 @@ const LETTERS: Record<LocalLanguage, readonly string[]> = {
  ca: [..."abcdefghijklmnopqrstuvwxyzàèéíïòóúüç·'"],
 };
 
-interface Candidate {word: string; distance: number; accent: boolean; bag: number}
+interface Candidate {word: string; distance: number; accent: boolean; bag: number;usage:number;keyboard:number}
 
 function fold(value: string): string {
  return value.normalize("NFD").replace(/\p{M}+/gu, "").normalize("NFC").toLowerCase();
@@ -53,7 +54,7 @@ function edits1(word: string, letters: readonly string[]): string[] {
 }
 
 function compare(a: Candidate, b: Candidate, size: number): number {
- return Number(b.accent) - Number(a.accent) || a.distance - b.distance || a.bag - b.bag || Math.abs(a.word.length - size) - Math.abs(b.word.length - size) || a.word.localeCompare(b.word);
+ return Number(b.accent) - Number(a.accent) || a.distance - b.distance || b.usage-a.usage || a.bag - b.bag || a.keyboard-b.keyboard || Math.abs(a.word.length - size) - Math.abs(b.word.length - size) || a.word.localeCompare(b.word);
 }
 
 /** Local spelling suggestions: ED1, then cheap ED2, dictionary filter, max 5. */
@@ -78,8 +79,16 @@ export function suggestLocal(dictionary: Typo, original: string, language: Local
   distance,
   accent: fold(candidate) === fold(word),
   bag: bagDistance(fold(candidate), fold(word)),
+  usage:usageWeight(language,candidate),keyboard:keyboardPenalty(word,candidate),
  });
 
+ const joined:string[]=[];
+ for(let i=1;i<=word.length-2;i++) {
+  const left=word.slice(0,i),right=word.slice(i);
+  const pair=`${left} ${right}`;
+  const collocation=isCollocation(language,left,right);
+  if(((i>=2&&usageWeight(language,left)&&usageWeight(language,right))||collocation)&&isKnown(left)&&isKnown(right)) joined.push(pair);
+ }
  const ed1 = [...new Set(edits1(word, letters))];
  const seen = new Set<string>([word, ...ed1]);
  const found1: Candidate[] = [];
@@ -92,9 +101,9 @@ export function suggestLocal(dictionary: Typo, original: string, language: Local
   if (isKnown(candidate)) found2.push(describe(candidate, 2));
  };
  // ED2 via accepted ED1 forms keeps ordenaro → ordenador without a full 2-edit scan.
- const confident = found1.some(candidate => candidate.accent || candidate.bag === 0);
+ const confident = joined.length>0 || found1.some(candidate => candidate.accent || candidate.bag === 0);
  if (!confident && word.length<=24) for (const mid of found1) for (const candidate of edits1(mid.word, letters)) consider2(candidate);
- if (found1.length === 0 && found2.length < limit && word.length <= 10) {
+ if (!confident && found1.length === 0 && found2.length < limit && word.length <= 10) {
   for (const mid of ed1) for (const candidate of edits1(mid, letters)) consider2(candidate);
  }
 
@@ -107,12 +116,18 @@ export function suggestLocal(dictionary: Typo, original: string, language: Local
  };
  for (const candidate of found1) if (candidate.accent) push(candidate);
  for (const candidate of found2) if (candidate.accent) push(candidate);
- const reserve = found2.length > 0 && found1.filter(candidate => !candidate.accent).length >= limit ? 1 : 0;
+ for(const pair of joined) if(picked.length<limit) picked.push(pair);
+ const primaryLimit=Math.min(limit,MAX_SUGGESTIONS);
+ const reserve = found2.length > 0 && found1.filter(candidate => !candidate.accent).length >= primaryLimit ? 1 : 0;
  for (const candidate of found1) {
-  if (picked.length >= limit - reserve) break;
+  if (picked.length >= primaryLimit - reserve) break;
   push(candidate);
  }
- for (const candidate of found2) push(candidate);
+ if(reserve) push(found2[0]);
  for (const candidate of found1) push(candidate);
+ for (const candidate of found2) push(candidate);
+ // Joined words are considered without edit-distance expansion (bounded 128).
+ // Components need >=2 letters and at least one common usage tier to avoid
+ // turning every pair of accidental stems into a suggestion.
  return picked.map(candidate => applyCase(normalized, candidate).normalize("NFC"));
 }

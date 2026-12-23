@@ -27,10 +27,10 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   if(typeof message.lang!=="string") throw new Error("Invalid local request");
   if(message.type==="LOCAL_ENGINE_SUGGEST") {
    if(typeof message.word!=="string" || message.word.length>128) throw new Error("Invalid local request");
-   getWorker().postMessage({id,kind:"suggest",word:message.word,lang:message.lang});
+   getWorker().postMessage({id,kind:"suggest",word:message.word,lang:message.lang,context:typeof message.context==='string'?message.context.slice(0,500):''});
   } else {
    if(typeof message.text!=="string" || message.text.length>2500) throw new Error("Invalid local request");
-   getWorker().postMessage({id,text:message.text,lang:message.lang,suggestions:message.suggestions!==false});
+   getWorker().postMessage({id,text:message.text,lang:message.lang,mode:message.mode==='fixed'?'fixed':'multilingual',suggestions:message.suggestions!==false});
   }
  } catch {
   clearTimeout(timer);pending.delete(id);sendResponse({ok:false,error:"Local worker unavailable"});

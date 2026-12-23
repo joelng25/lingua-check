@@ -1,4 +1,5 @@
-/** LanguageTool category styling + Spanish labels (aligned with LT UI). */
+import {t} from './i18n';
+/** Local category styling and translated labels. */
 
 export type CategoryTone = "error" | "warning" | "style" | "info";
 
@@ -82,11 +83,11 @@ export function getCategoryInfo(
 ): CategoryInfo {
   const id = (categoryId || "UNKNOWN").toUpperCase();
   const known = CATEGORIES[id];
-  if (known) return known;
+  if (known) return {...known,label:t(known.label)};
 
   return {
     id,
-    label: fallbackName?.trim() || "Otros",
+    label: t(fallbackName?.trim() || "Otros"),
     tone: "info",
     color: "#8e24aa",
   };

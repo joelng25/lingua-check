@@ -2,6 +2,8 @@ import type { GrammarMatch } from "../shared/types";
 import { getCategoryInfo } from "../shared/categories";
 import type { FieldAdapter } from "./field-adapter";
 import { mergeUnderlineRects } from "./merge-rects";
+import {t} from '../shared/i18n';
+import {matchMessage,matchExplanation} from '../shared/match-copy';
 
 const HIT_CLASS = "lc-hit";
 const UNDERLINE_CLASS = "lc-underline";
@@ -32,6 +34,8 @@ export class OverlayManager {
   private onIgnoreOccurrence: IgnoreOccurrenceHandler | null = null;
   private onIgnoreSiteWord: DictionaryHandler | null = null;
   private onIgnoreRule: IgnoreRuleHandler | null = null;
+  private onPause:((field:FieldAdapter)=>void)|null=null;
+  setPauseHandler(handler:(field:FieldAdapter)=>void):void {this.onPause=handler;}
 
   mount(): void {
     if (this.container) return;
@@ -45,7 +49,7 @@ export class OverlayManager {
     this.tooltip.className = "lc-tooltip";
     this.tooltip.hidden = true;
     this.tooltip.setAttribute("role","dialog");
-    this.tooltip.setAttribute("aria-label","Sugerencias de LinguaCheck");
+    this.tooltip.setAttribute("aria-label",t("Sugerencias de LinguaCheck"));
     document.body.appendChild(this.tooltip);
     this.status=document.createElement("div");
     this.status.className="lc-sr-only";
@@ -183,7 +187,7 @@ export class OverlayManager {
     this.mount();
     this.activeField = field;
     this.matches = matches;
-    const announcement=`LinguaCheck: ${matches.length} sugerencias. Usa Tab para revisarlas.`;
+    const announcement=t('LinguaCheck: {count} sugerencias. Usa Tab para revisarlas.',{count:matches.length});
     if(this.status && this.status.textContent!==announcement) this.status.textContent=announcement;
 
     if (!this.container) return;
@@ -226,7 +230,7 @@ export class OverlayManager {
     hit.setAttribute("role","button");
     hit.setAttribute("aria-haspopup","dialog");
     hit.setAttribute("aria-controls","lc-tooltip");
-    hit.setAttribute("aria-label",`${this.activeField?.getMatchText(match) ?? ""}: ${match.message}`);
+    hit.setAttribute("aria-label",`${this.activeField?.getMatchText(match) ?? ""}: ${matchMessage(match)}`);
     hit.addEventListener("keydown",event=>{
       if(event.key!=="Enter" && event.key!==" ") return;
       event.preventDefault(); event.stopPropagation(); this.cancelHide();
@@ -318,13 +322,17 @@ export class OverlayManager {
 
     const message = document.createElement("p");
     message.className = "lc-tooltip-message";
-    message.textContent = match.message;
+    message.textContent = matchMessage(match);
     this.tooltip.appendChild(message);
+    const confidence=document.createElement('p');confidence.className='lc-tooltip-confidence';
+    confidence.textContent=t(match.confidence==='high'?'Alta confianza':'Revisar contexto');this.tooltip.appendChild(confidence);
+    const explanation=matchExplanation(match.evidence);
+    if(explanation) {const detail=document.createElement('p');detail.textContent=explanation;this.tooltip.appendChild(detail);}
 
-    if (match.rule.description || match.rule.id) {
+    if (match.rule.description && match.rule.description!==match.message) {
       const rule = document.createElement("p");
       rule.className = "lc-tooltip-rule";
-      rule.textContent = match.rule.description || match.rule.id;
+      rule.textContent = t(match.rule.description);
       this.tooltip.appendChild(rule);
     }
 
@@ -339,7 +347,7 @@ export class OverlayManager {
         applyButton.className =
           index === this.suggestionIndex ? "lc-tooltip-apply" : "lc-tooltip-suggestion";
         applyButton.textContent = suggestion;
-        applyButton.title = `Aplicar: ${suggestion}`;
+        applyButton.title = t('Aplicar: {word}',{word:suggestion});
         applyButton.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -354,18 +362,22 @@ export class OverlayManager {
 
       const hint = document.createElement("p");
       hint.className = "lc-tooltip-hint";
-      hint.textContent = "← → elegir · Enter aplicar · Esc cerrar";
+      hint.textContent = t("← → elegir · Enter aplicar · Esc cerrar");
       this.tooltip.appendChild(hint);
     }
 
     const actions = document.createElement("div");
     actions.className = "lc-tooltip-actions";
+    if(this.onPause) {
+      const pause=document.createElement('button');pause.type='button';pause.textContent=t('Pausar este campo 15 minutos');
+      pause.addEventListener('click',()=>{const field=this.activeField;this.hideTooltip();if(field)this.onPause?.(field);});actions.appendChild(pause);
+    }
 
     if (word.trim()) {
       const dictionaryButton = document.createElement("button");
       dictionaryButton.type = "button";
       dictionaryButton.className = "lc-tooltip-dictionary";
-      dictionaryButton.textContent = "Añadir al diccionario";
+      dictionaryButton.textContent = t("Añadir al diccionario");
       dictionaryButton.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -376,7 +388,7 @@ export class OverlayManager {
       const siteIgnore = document.createElement("button");
       siteIgnore.type = "button";
       siteIgnore.className = "lc-tooltip-ignore";
-      siteIgnore.textContent = "Ignorar palabra en este sitio";
+      siteIgnore.textContent = t("Ignorar palabra en este sitio");
       siteIgnore.addEventListener("click", () => {this.onIgnoreSiteWord?.(match,word);this.hideTooltip();});
       actions.appendChild(siteIgnore);
     }
@@ -384,7 +396,7 @@ export class OverlayManager {
     const ignoreButton = document.createElement("button");
     ignoreButton.type = "button";
     ignoreButton.className = "lc-tooltip-ignore";
-    ignoreButton.textContent = "Ignorar";
+    ignoreButton.textContent = t("Ignorar");
     ignoreButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -396,7 +408,7 @@ export class OverlayManager {
     const ignoreRuleButton = document.createElement("button");
     ignoreRuleButton.type = "button";
     ignoreRuleButton.className = "lc-tooltip-ignore-rule";
-    ignoreRuleButton.textContent = "Ignorar regla";
+    ignoreRuleButton.textContent = t("Ignorar regla");
     ignoreRuleButton.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -408,7 +420,7 @@ export class OverlayManager {
     this.tooltip.appendChild(actions);
     if(this.activeField.canApply===false) {
       const notice=document.createElement("p");
-      notice.textContent="Google Docs: revisión sin sustitución automática. Edita el documento manualmente.";
+      notice.textContent=t("Google Docs: revisión sin sustitución automática. Edita el documento manualmente.");
       this.tooltip.appendChild(notice);
     }
     this.tooltip.hidden = false;

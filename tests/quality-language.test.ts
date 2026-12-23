@@ -64,8 +64,8 @@ test('short and mixed language evidence respects ambiguity and manual selection'
  expect(resolveLocalLanguage('hello world','ca')).toBe('ca');
  expect(resolveLocalLanguage('hola mundo','en-US')).toBe('en');
 });
-test('correct foreign words and short ambiguous words are accepted without changing the selected language',async()=>{
- for(const [text,lang] of [['hello gràcies','ca'],['hola world','es'],['aquest llibre hello world','ca'],['casa','en'],['This book és bonic','en'],['Hoy hello gracias','es']] as const) {
+test('evidence-backed foreign words are accepted without changing the selected language',async()=>{
+ for(const [text,lang] of [['hello gràcies','ca'],['hola world','es'],['aquest llibre hello world','ca'],['Hola casa','en'],['This book és bonic','en'],['Hoy hello gracias','es'],['I can can food','ca']] as const) {
   const result=await engine.check(text,lang,{suggestions:false});
   expect(result.detectedLanguage?.code).toBe(lang);
   expect(result.matches.filter(m=>m.rule.id==='LOCAL_SPELLING')).toEqual([]);

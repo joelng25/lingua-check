@@ -3,6 +3,8 @@ import { getPanelStateForTab, PANEL_STATE_KEY } from "../shared/panel-state";
 import { getSettings } from "../shared/storage";
 import { applyTheme } from "../shared/theme";
 import type { PanelMatchItem, PanelState } from "../shared/types";
+import {t,setUiLanguage,translateDocument} from '../shared/i18n';
+import {matchMessage,matchExplanation} from '../shared/match-copy';
 
 const metaEl = document.getElementById("meta")!;
 const emptyEl = document.getElementById("empty")!;
@@ -53,13 +55,13 @@ function render(state: PanelState | null): void {
     emptyEl.hidden = false;
     statsEl.hidden = true;
     metaEl.textContent = state
-      ? `${state.hostname} — sin errores en el campo activo`
-      : "Escribe en un campo de texto para ver sugerencias.";
+      ? t('{host} — sin errores en el campo activo',{host:state.hostname})
+      : t("Escribe en un campo de texto para ver sugerencias.");
     return;
   }
 
   emptyEl.hidden = true;
-  metaEl.textContent = `${state.hostname} — ${state.matchCount} error${state.matchCount === 1 ? "" : "es"}`;
+  metaEl.textContent = t('{host} — {count} avisos',{host:state.hostname,count:state.matchCount});
   renderStats(state.matches);
 
   for (const match of state.matches) {
@@ -106,23 +108,25 @@ function createMatchCard(match: PanelMatchItem): HTMLLIElement {
   const title = document.createElement("p");
   title.className = "match-snippet";
   const snippet = document.createElement("strong");
-  snippet.textContent = `?${match.snippet}?`;
+  snippet.textContent = `«${match.snippet}»`;
   const categoryLabel = document.createElement("span");
   categoryLabel.className = "match-cat";
-  categoryLabel.textContent = ` ? ${category.label}`;
+  categoryLabel.textContent = ` · ${category.label}`;
   title.append(snippet, categoryLabel);
   header.appendChild(title);
   item.appendChild(header);
 
   const message = document.createElement("p");
   message.className = "match-message";
-  message.textContent = match.message;
+  message.textContent = matchMessage({message:match.message,rule:{id:match.ruleId,description:match.ruleDescription,category:{id:match.categoryId,name:match.categoryName}}});
   item.appendChild(message);
+  const certainty=document.createElement('p');certainty.textContent=t(match.confidence==='high'?'Alta confianza':'Revisar contexto');item.appendChild(certainty);
+  const explanation=matchExplanation(match.evidence);if(explanation){const detail=document.createElement('p');detail.textContent=explanation;item.appendChild(detail);}
 
-  if (match.ruleDescription) {
+  if (match.ruleDescription && match.ruleDescription!==match.message) {
     const rule = document.createElement("p");
     rule.className = "match-rule";
-    rule.textContent = match.ruleDescription;
+    rule.textContent = t(match.ruleDescription);
     item.appendChild(rule);
   }
 
@@ -132,7 +136,7 @@ function createMatchCard(match: PanelMatchItem): HTMLLIElement {
   const highlightButton = document.createElement("button");
   highlightButton.type = "button";
   highlightButton.className = "highlight";
-  highlightButton.textContent = "Ver en texto";
+  highlightButton.textContent = t("Ver en texto");
   highlightButton.addEventListener("click", (event) => {
     event.stopPropagation();
     highlightMatch(match);
@@ -142,11 +146,11 @@ function createMatchCard(match: PanelMatchItem): HTMLLIElement {
   const applyButton = document.createElement("button");
   applyButton.type = "button";
   applyButton.className = "apply";
-  applyButton.textContent = match.suggestion ? `Aplicar: ${match.suggestion}` : "Sin sugerencia";
-  applyButton.disabled = !match.suggestion;
+  applyButton.textContent = match.suggestion ? t('Aplicar: {word}',{word:match.suggestion}) : t(match.ruleId==='LOCAL_SPELLING'?'Buscar sugerencia':'Sin sugerencia');
+  applyButton.disabled = match.canApply===false || (!match.suggestion&&match.ruleId!=='LOCAL_SPELLING');
   applyButton.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (!match.suggestion || activeTabId === null) return;
+    if (applyButton.disabled || activeTabId === null) return;
 
     void chrome.tabs.sendMessage(activeTabId, {
       type: "APPLY_MATCH",
@@ -175,6 +179,7 @@ async function refresh(): Promise<void> {
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  if(areaName==='local'&&changes.settings) {void getSettings().then(settings=>{setUiLanguage(settings.uiLanguage);translateDocument();return refresh();});return;}
   if (areaName !== "session" || !changes[PANEL_STATE_KEY]) return;
   void refresh();
 });
@@ -191,6 +196,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 
 void (async () => {
   const settings = await getSettings();
+  setUiLanguage(settings.uiLanguage);translateDocument();
   applyTheme(settings.theme);
   await refresh();
 })();

@@ -8,6 +8,8 @@ function localSettings(input: Record<string, unknown>): Settings {
     Object.keys(DEFAULT_SETTINGS).filter(key => Object.hasOwn(input, key)).map(key => [key, input[key]]),
   );
   const settings = { ...DEFAULT_SETTINGS, ...allowed } as Settings;
+  settings.uiLanguage=['system','ca','es','en'].includes(settings.uiLanguage)?settings.uiLanguage:'system';
+  settings.languageMode=settings.languageMode==='fixed'?'fixed':'multilingual';
   settings.language = ["auto", "ca", "es", "en-US", "en"].includes(settings.language)
     ? settings.language : settings.language === "en-GB" ? "en-US" : "auto";
   return settings;
@@ -15,7 +17,7 @@ function localSettings(input: Record<string, unknown>): Settings {
 
 async function readLocal(input: Record<string, unknown>): Promise<Settings> {
   const settings = localSettings(input);
-  if (Object.keys(input).some(key => !Object.hasOwn(DEFAULT_SETTINGS, key)) || input.language !== settings.language) {
+  if (Object.keys(input).some(key => !Object.hasOwn(DEFAULT_SETTINGS, key)) || input.language !== settings.language || input.uiLanguage!==settings.uiLanguage || input.languageMode!==settings.languageMode) {
     await chrome.storage.local.set({ settings });
   }
   return settings;

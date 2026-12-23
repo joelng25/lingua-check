@@ -8,6 +8,8 @@ export function toPanelMatchItems(text: string, matches: GrammarMatch[]): PanelM
     const category = getCategoryInfo(match.rule.category?.id, match.rule.category?.name);
     return {
       offset: match.offset,
+      confidence:match.confidence,
+      evidence:match.evidence,
       length: match.length,
       message: match.message,
       snippet: text.slice(match.offset, match.offset + match.length),

@@ -1,8 +1,8 @@
 import type { LocalLanguage } from "./types";
 const clues: Record<LocalLanguage, Set<string>> = {
- ca: new Set("aquest aquesta amb els les tamb\u00e9 perqu\u00e8 per\u00f2 avui nosaltres meu seva molt llibre carrer aix\u00f2 s\u00f3c bon dia gràcies boniques són".split(" ")),
+ ca: new Set("aquest aquesta amb els les tamb\u00e9 perqu\u00e8 per\u00f2 avui nosaltres meu seva molt llibre carrer aix\u00f2 s\u00f3c bon dia gràcies boniques són és bonic".split(" ")),
  es: new Set("esto esta este con los las tambi\u00e9n porque pero hoy nosotros mi su muy libro calle hola mundo soy buenos d\u00edas gracias bonitas".split(" ")),
- en: new Set("this that with the an is are also because but today we my their very book street house hello world thanks".split(" ")),
+ en: new Set("this that these those with the an is are was were have has he she it you they can food also because but today we my their very book street house hello world thanks children".split(" ")),
 };
 const languages=["ca","es","en"] as const;
 function scoreLanguages(text:string):Record<LocalLanguage,number> {
@@ -13,7 +13,7 @@ function scoreLanguages(text:string):Record<LocalLanguage,number> {
  for(const word of new Set(words)) {
   if(["gràcies","gracies","adéu"].includes(word)) scores.ca+=2;
   if(["hola","gracias","adiós"].includes(word)) scores.es+=2;
-  if(["hello","thanks"].includes(word)) scores.en+=2;
+  if(["hello","thanks","world"].includes(word)) scores.en+=2;
  }
  if (/[\u00e0\u00e8\u00f2\u00e7\u00b7]|\b(?:l|d)['\u2019]/iu.test(text)) scores.ca += 2;
  if (/[\u00f1\u00bf\u00a1]/u.test(text)) scores.es += 2;

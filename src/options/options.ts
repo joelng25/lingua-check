@@ -2,6 +2,13 @@ import { getCategoryInfo } from "../shared/categories";
 import { getSettings, removeIgnoredRule, saveSettings } from "../shared/storage";
 import { getStats, resetStats } from "../shared/stats";
 import { applyTheme } from "../shared/theme";
+import {t,setUiLanguage,translateDocument} from '../shared/i18n';
+import type {Settings} from '../shared/types';
+
+const edited=new Set<keyof Settings>();
+for(const [id,key] of Object.entries({'ui-language':'uiLanguage','language-mode':'languageMode',language:'language',theme:'theme',debounce:'debounceMs',dictionary:'personalDictionary'})) {
+ for(const event of ['input','change']) document.getElementById(id)?.addEventListener(event,()=>edited.add(key as keyof Settings));
+}
 
 const languageSelect = document.getElementById("language") as HTMLSelectElement;
 const themeSelect = document.getElementById("theme") as HTMLSelectElement;
@@ -22,7 +29,7 @@ async function renderIgnoredRules(ruleIds: string[]): Promise<void> {
 
   if (ruleIds.length === 0) {
     const empty = document.createElement("li");
-    empty.textContent = "No hay reglas ignoradas.";
+    empty.textContent = t("No hay reglas ignoradas.");
     ignoredRulesList.appendChild(empty);
     return;
   }
@@ -35,7 +42,7 @@ async function renderIgnoredRules(ruleIds: string[]): Promise<void> {
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
-    removeButton.textContent = "Eliminar";
+    removeButton.textContent = t("Eliminar");
     removeButton.addEventListener("click", async () => {
       const updated = await removeIgnoredRule(ruleId);
       await renderIgnoredRules(updated);
@@ -47,13 +54,13 @@ async function renderIgnoredRules(ruleIds: string[]): Promise<void> {
 
 async function renderStats(): Promise<void> {
   const stats = await getStats();
-  statsSummary.textContent = `${stats.correctionsThisWeek} correcciones esta semana · ${stats.correctionsTotal} en total`;
+  statsSummary.textContent = t('{week} correcciones esta semana · {total} en total',{week:stats.correctionsThisWeek,total:stats.correctionsTotal});
   statsList.replaceChildren();
 
   const entries = Object.entries(stats.byCategory).sort((a, b) => b[1] - a[1]);
   if (entries.length === 0) {
     const empty = document.createElement("li");
-    empty.textContent = "Aún no hay datos por categoría.";
+    empty.textContent = t("Aún no hay datos por categoría.");
     statsList.appendChild(empty);
     return;
   }
@@ -72,6 +79,9 @@ async function renderStats(): Promise<void> {
 
 async function init(): Promise<void> {
   const settings = await getSettings();
+  setUiLanguage(settings.uiLanguage);translateDocument();
+  (document.getElementById('ui-language') as HTMLSelectElement).value=settings.uiLanguage;
+  (document.getElementById('language-mode') as HTMLSelectElement).value=settings.languageMode;
   applyTheme(settings.theme);
 
   languageSelect.value = settings.language === "en" ? "en-US" : settings.language;
@@ -80,7 +90,7 @@ async function init(): Promise<void> {
   const ignoredSites = document.getElementById("ignored-site-words")!;
   for(const [hostname,words] of Object.entries(settings.ignoredWordsBySite)) {
     const row=document.createElement("p"); row.textContent=`${hostname}: ${words.join(", ")} `;
-    const remove=document.createElement("button");remove.type="button";remove.textContent="Borrar";
+    const remove=document.createElement("button");remove.type="button";remove.textContent=t("Borrar");
     remove.addEventListener("click",async()=>{const current=await getSettings();delete current.ignoredWordsBySite[hostname];await saveSettings({ignoredWordsBySite:current.ignoredWordsBySite});row.remove();});
     row.append(remove);ignoredSites.append(row);
   }
@@ -131,6 +141,7 @@ async function init(): Promise<void> {
       ]),
     );
     dictionaryInput.value = merged.join("\n");
+    edited.add('personalDictionary');
     importFileInput.value = "";
   });
 
@@ -145,16 +156,23 @@ async function init(): Promise<void> {
       .map((word) => word.trim())
       .filter(Boolean);
 
-    await saveSettings({
+    const draft:Partial<Settings>={
+      uiLanguage:(document.getElementById('ui-language') as HTMLSelectElement).value as 'system'|'ca'|'es'|'en',
+      languageMode:(document.getElementById('language-mode') as HTMLSelectElement).value as 'fixed'|'multilingual',
       language: languageSelect.value,
       debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 400)),
       personalDictionary,
       theme: themeSelect.value as "system" | "light" | "dark",
-    });
+    };
+    // Saving a UI-only edit must preserve a checking language changed elsewhere.
+    await saveSettings(Object.fromEntries(Object.entries(draft).filter(([key])=>edited.has(key as keyof Settings))));
+    edited.clear();
 
     applyTheme(themeSelect.value as "system" | "light" | "dark");
     savedLabel.classList.add("visible");
     window.setTimeout(() => savedLabel.classList.remove("visible"), 1500);
+    const newUi=(document.getElementById('ui-language') as HTMLSelectElement).value;
+    if(newUi!==settings.uiLanguage) location.reload();
   });
 }
 

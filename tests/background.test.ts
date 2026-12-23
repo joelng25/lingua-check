@@ -22,7 +22,7 @@ const fakeChrome = {
     async sendMessage(message: any) {
       expect(message.target).toBe('local-engine');
       localCalls++;
-      return { ok: true, result: message.type==='LOCAL_ENGINE_SUGGEST' ? await engine.suggestWord(message.word,message.lang) : await engine.check(message.text, message.lang) };
+      return { ok: true, result: message.type==='LOCAL_ENGINE_SUGGEST' ? await engine.suggestWord(message.word,message.lang,message.context) : await engine.check(message.text, message.lang,{mode:message.mode}) };
     },
   },
   offscreen: { Reason: { WORKERS: 'WORKERS' }, async createDocument() { offscreenCreates++; } },
@@ -72,6 +72,14 @@ test('all quality rules and deferred long-word suggestions stay local with fetch
  const response=await new Promise<any>(resolve=>listener({type:'SUGGEST_WORD',payload:{word:'electroencephalographicallx',lang:'en'}},{url:'https://example.org/'},resolve));
  expect(response.ok).toBe(true);
  expect(remoteCalls).toBe(0);
+},20000);
+test('fixed/multilingual settings reach the worker and cannot reuse each other cached result',async()=>{
+ settings.language='ca';settings.languageMode='fixed';
+ const fixed=await request('example.org','hello gràcies');
+ expect(fixed.matches.some((match:any)=>match.rule.id==='LOCAL_SPELLING')).toBe(true);
+ settings.languageMode='multilingual';storageListener({settings:{}},'local');
+ expect((await request('example.org','hello gràcies')).matches).toEqual([]);
+ expect(localCalls).toBe(2);expect(remoteCalls).toBe(0);
 },20000);
 
 test('worker refuses disabled sites, global disable and oversized requests before checking', async () => {

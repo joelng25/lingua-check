@@ -7,7 +7,7 @@ const apostropheNouns = new Set("amic amiga amics amigues avi àvia home arbre a
 const masculineNouns = new Set("amic avi home arbre aire amor animal any aeroport alumne ull ou hort hospital hotel hivern estiu ordinador euro àngel examen exemple error equip elefant octubre abril agost origen honor oli arròs esmorzar accident autobús ascensor avió ocell objecte espai estudi estudiant univers".split(" "));
 const noArticleApostrophe = new Set("història idea indústria universitat humitat humanitat iogurt ioga iode hiena".split(" "));
 export function localMatch(offset: number, length: number, id: string, message: string, category: string, suggestions: string[]): GrammarMatch {
- return {offset,length,message,shortMessage:"",replacements:suggestions.map(value=>({value})),rule:{id,description:message,category:{id:category,name:category}}};
+ return {offset,length,message,shortMessage:"",confidence:/AGREEMENT|APOSTROPHE|CONTRACTION|DOUBLE_SPACE/.test(id)?'high':'review',replacements:suggestions.map(value=>({value})),rule:{id,description:message,category:{id:category,name:category}}};
 }
 /** Narrow, reviewable suggestions; quoted/proper-name contexts can be exceptions. */
 export function checkBasicRules(text: string, lang: LocalLanguage): GrammarMatch[] {
