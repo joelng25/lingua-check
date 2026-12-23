@@ -26,7 +26,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
  try {
   if(typeof message.lang!=="string") throw new Error("Invalid local request");
   if(message.type==="LOCAL_ENGINE_SUGGEST") {
-   if(typeof message.word!=="string" || message.word.length>40) throw new Error("Invalid local request");
+   if(typeof message.word!=="string" || message.word.length>128) throw new Error("Invalid local request");
    getWorker().postMessage({id,kind:"suggest",word:message.word,lang:message.lang});
   } else {
    if(typeof message.text!=="string" || message.text.length>2500) throw new Error("Invalid local request");

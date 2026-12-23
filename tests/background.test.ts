@@ -22,7 +22,7 @@ const fakeChrome = {
     async sendMessage(message: any) {
       expect(message.target).toBe('local-engine');
       localCalls++;
-      return { ok: true, result: await engine.check(message.text, message.lang) };
+      return { ok: true, result: message.type==='LOCAL_ENGINE_SUGGEST' ? await engine.suggestWord(message.word,message.lang) : await engine.check(message.text, message.lang) };
     },
   },
   offscreen: { Reason: { WORKERS: 'WORKERS' }, async createDocument() { offscreenCreates++; } },
@@ -49,9 +49,30 @@ beforeEach(() => {
   Object.assign(globalThis, { XMLHttpRequest: class { constructor() { remoteCalls++; throw new Error('Unexpected XHR'); } } });
 });
 afterEach(() => Object.assign(globalThis, { chrome: previousChrome, fetch: previousFetch, XMLHttpRequest: previousXHR }));
-function request(host = 'example.org', text = 'hello') {
-  return new Promise<any>(resolve => listener({ type: 'CHECK_TEXT', payload: { text } }, { url: `https://${host}/` }, resolve));
+function request(host = 'example.org', text = 'hello', extra:Record<string,unknown>={}) {
+  return new Promise<any>(resolve => listener({ type: 'CHECK_TEXT', payload: { text,...extra } }, { url: `https://${host}/` }, resolve));
 }
+
+test('auto language fallback is field-specific and part of the cache key; manual selection wins',async()=>{
+ settings.language='auto';
+ expect((await request('example.org','casa',{stickyLanguage:'ca'})).detectedLanguage.code).toBe('ca');
+ expect((await request('example.org','casa',{stickyLanguage:'es'})).detectedLanguage.code).toBe('es');
+ expect((await request('example.org','casa',{stickyLanguage:'invalid'})).detectedLanguage.code).toBe('en');
+ settings.language='ca';
+ storageListener({settings:{}},'local');
+ expect((await request('example.org','hello',{stickyLanguage:'es'})).detectedLanguage.code).toBe('ca');
+ expect(remoteCalls).toBe(0);
+},20000);
+test('all quality rules and deferred long-word suggestions stay local with fetch/XHR traps',async()=>{
+ for(const [language,text] of [['ca','La casa són boniques. gracies hello'],['es','La casa son bonitas'],['en','This are good']]) {
+  settings.language=language;
+  storageListener({settings:{}},'local');
+  expect((await request('example.org',text)).matches.some((m:any)=>m.rule.id.endsWith('AGREEMENT'))).toBe(true);
+ }
+ const response=await new Promise<any>(resolve=>listener({type:'SUGGEST_WORD',payload:{word:'electroencephalographicallx',lang:'en'}},{url:'https://example.org/'},resolve));
+ expect(response.ok).toBe(true);
+ expect(remoteCalls).toBe(0);
+},20000);
 
 test('worker refuses disabled sites, global disable and oversized requests before checking', async () => {
   expect((await request('private.example')).ok).toBe(false);

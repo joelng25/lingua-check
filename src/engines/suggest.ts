@@ -93,7 +93,7 @@ export function suggestLocal(dictionary: Typo, original: string, language: Local
  };
  // ED2 via accepted ED1 forms keeps ordenaro → ordenador without a full 2-edit scan.
  const confident = found1.some(candidate => candidate.accent || candidate.bag === 0);
- if (!confident) for (const mid of found1) for (const candidate of edits1(mid.word, letters)) consider2(candidate);
+ if (!confident && word.length<=24) for (const mid of found1) for (const candidate of edits1(mid.word, letters)) consider2(candidate);
  if (found1.length === 0 && found2.length < limit && word.length <= 10) {
   for (const mid of ed1) for (const candidate of edits1(mid, letters)) consider2(candidate);
  }

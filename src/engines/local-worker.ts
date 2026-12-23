@@ -7,7 +7,7 @@ self.onmessage=async(event:MessageEvent)=>{
  try {
   if(typeof lang!=="string") throw new Error("Invalid local request");
   if(kind==="suggest") {
-   if(typeof word!=="string" || word.length>40) throw new Error("Invalid local request");
+   if(typeof word!=="string" || word.length>128) throw new Error("Invalid local request");
    const result=await engine.suggestWord(word,lang);
    self.postMessage({id,ok:true,result});
    return;

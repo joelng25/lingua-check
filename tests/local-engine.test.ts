@@ -36,11 +36,12 @@ test('Catalan contractions preserve initial case and avoid proper-name El', () =
   expect(matches.map(m => m.replacements[0].value)).toEqual(['Del', 'al', 'pel']);
   expect(rule('de El Salvador', 'ca', 'LOCAL_CA_CONTRACTION')).toEqual([]);
 });
-test('Spanish contraction is de el only, with proper-name exception', () => {
+test('Spanish contractions include a el and preserve proper-name exceptions', () => {
   expect(rule('de el libro', 'es', 'LOCAL_ES_CONTRACTION')[0].replacements[0].value).toBe('del');
-  expect(rule('de él, de El Salvador, a el', 'es', 'LOCAL_ES_CONTRACTION')).toEqual([]);
+  expect(rule('a el libro', 'es', 'LOCAL_ES_CONTRACTION')[0].replacements[0].value).toBe('al');
+  expect(rule('de él, de El Salvador, a El Salvador', 'es', 'LOCAL_ES_CONTRACTION')).toEqual([]);
 });
-test('Catalan apostrophe rule is restricted to four verified masculine nouns', () => {
+test('Catalan apostrophes retain the original masculine nouns and exceptions', () => {
   expect(rule('el amic, de avi, El home, de arbre', 'ca', 'LOCAL_CA_APOSTROPHE').map(m => m.replacements[0].value))
     .toEqual(["l'amic", "d'avi", "L'home", "d'arbre"]);
   expect(rule('la universitat, el llibre', 'ca', 'LOCAL_CA_APOSTROPHE')).toEqual([]);

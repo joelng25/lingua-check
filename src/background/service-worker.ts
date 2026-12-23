@@ -1,4 +1,5 @@
 import { WorkerEngine } from "../engines/worker-client";
+import {resolveLocalLanguage} from "../engines/detect-language";
 import { filterMatches } from "../shared/match-filters";
 import {
   clearPanelStateForTab,
@@ -45,7 +46,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
         const word = message.payload?.word;
         const lang = typeof message.payload?.lang === "string" ? message.payload.lang : settings.language;
-        if (typeof word !== "string" || !word.trim() || word.length > 40) throw new Error("Invalid suggest request");
+        if (typeof word !== "string" || !word.trim() || word.length > 128) throw new Error("Invalid suggest request");
         const suggestions = await engine.suggest(word, lang);
         sendResponse({ ok: true, suggestions });
       } catch (error) {
@@ -65,10 +66,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
         if (!request || typeof request.text !== "string" || request.text.length > 2500) throw new Error("Invalid check request");
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
-        const cacheKey = JSON.stringify([version,hostname,settings.language,request.text]);
+        const sticky=request.stickyLanguage;
+        const fallback=sticky==="ca" || sticky==="es" || sticky==="en" ? sticky : "en";
+        const context=typeof request.contextText==="string" ? request.contextText.slice(0,2500) : request.text;
+        const language=resolveLocalLanguage(context,settings.language,fallback);
+        const cacheKey = JSON.stringify([version,hostname,language,request.text]);
         if(cache.has(cacheKey)) {sendResponse(cache.get(cacheKey));return;}
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
-        const result = await engine.check(request.text,settings.language);
+        const result = await engine.check(request.text,language);
         if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
         result.matches = filterMatches(result.matches,request.text,{
           personalDictionary:[...settings.personalDictionary,...(Object.hasOwn(settings.ignoredWordsBySite,hostname) ? settings.ignoredWordsBySite[hostname] : [])],

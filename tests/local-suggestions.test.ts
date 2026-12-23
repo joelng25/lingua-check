@@ -38,8 +38,8 @@ test('Catalan missing accents are suggested first when the dictionary rejects th
   expect((await suggestionsFor('perque', 'ca'))[0]).toBe('perquè');
 }, 20000);
 
-test('Catalan gracies is accepted because it is a form of graciar', async () => {
-  expect(await spelling('gracies', 'ca')).toEqual([]);
+test('Catalan gracies suggests gràcies even though Hunspell admits a rare verb form', async () => {
+  expect((await suggestionsFor('gracies', 'ca'))[0]).toBe('gràcies');
   expect(await spelling('gràcies', 'ca')).toEqual([]);
 }, 20000);
 
