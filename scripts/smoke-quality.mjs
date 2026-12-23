@@ -46,7 +46,7 @@ try {
  await options.waitForFunction(()=>document.querySelector('#debounce').value!=='');
  await options.evaluate(async()=>{
   const {settings}=await chrome.storage.local.get('settings');
-  await chrome.storage.local.set({settings:{...settings,language:'en-US'}});
+  await chrome.storage.local.set({settings:{...settings,language:'en-US',uiLanguage:'es'}});
  });
  const page=await context.newPage();
  await page.goto('https://linguacheck.test/quality');
@@ -54,7 +54,9 @@ try {
  await correction(page);
  await page.locator('#editor').press('Control+z');
  assert(await page.locator('#editor').inputValue()==='helo world','Textarea native undo');
- checks.push('textarea correction and native undo');
+  await page.locator('#editor').press('Control+Shift+z');
+  assert(await page.locator('#editor').inputValue()==='hello world','Textarea native redo');
+ checks.push('textarea correction, native undo and redo');
  await page.locator('#editor').fill('hello world');
  const rich=page.locator('#rich');
  await rich.evaluate(element=>{element.innerHTML='<b>helo</b><i> world</i>';element.focus();element.dispatchEvent(new InputEvent('input',{bubbles:true}));});
@@ -64,7 +66,21 @@ try {
  assert(await rich.locator('i').innerText()===' world','Rich formatting survived');
  await rich.press('Control+z');
  assert(await rich.innerText()==='helo world','Rich native undo');
- checks.push('contenteditable replacement, formatting and native undo');
+  await rich.press('Control+Shift+z');assert(await rich.innerText()==='hello world','Rich native redo');
+  await rich.press('Control+z');
+ checks.push('contenteditable replacement, formatting, native undo and redo');
+ await rich.evaluate(element=>{
+  element.innerHTML='<div>helo world</div><div>Second paragraph</div>';element.focus();
+  element.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste',data:'helo world\nSecond paragraph'}));
+ });
+ assert(await rich.innerText()==='helo world\nSecond paragraph','Paste fixture must expose two paragraphs before checking');
+ await page.locator('.lc-hit[data-offset="0"]').first().click();
+ await page.getByRole('button',{name:'hello',exact:true}).click();
+ assert(await rich.innerText()==='hello world\nSecond paragraph','Paste input must preserve the following paragraph');
+ assert(await rich.locator(':scope > div').count()===2,'Paste paragraph structure must be preserved');
+ checks.push('simulated paste input preserves paragraphs during correction; OS clipboard not used');
+ await rich.fill('helo world');
+ await page.locator('.lc-hit[data-offset="0"]').first().waitFor();
  // Synthetically exercise IME events; this does not emulate an OS input method.
  await rich.dispatchEvent('compositionstart',{data:'h'});
  await rich.dispatchEvent('input',{isComposing:true,data:'h',inputType:'insertCompositionText'});
@@ -116,6 +132,38 @@ try {
  await docs.evaluate(()=>window.postMessage({source:'lingua-check',type:'replace',clientX:0,clientY:0,selectLength:100,replacement:'bad'},'*'));
  assert(await docs.locator('.kix-appview-editor').innerText()==='helo world','Forged Docs command ignored');
  checks.push('Docs annotation fixture, read-only review and ignored forged MAIN command');
+  // Change language through the real options UI, retaining independent engine language.
+  for(const [locale,saveLabel] of [['ca','Desa'],['en','Save'],['es','Guardar']]) {
+    await options.locator('#ui-language').selectOption(locale);
+    await options.locator('#save').click();
+    await options.waitForFunction(locale=>document.documentElement.lang===locale,locale);
+    await options.waitForFunction(()=>document.querySelector('#debounce').value!=='');
+    assert(await options.getByRole('button',{name:saveLabel,exact:true}).count()===1,`Options locale ${locale}`);
+    assert(await options.locator('#language').inputValue()==='en-US','UI locale must not change the checking language');
+    const popup=await context.newPage();await popup.goto(`chrome-extension://${id}/src/popup/index.html`);
+    await popup.waitForFunction(locale=>document.documentElement.lang===locale,locale);
+    const status={ca:'Actiu',en:'Enabled',es:'Activo'};
+    await popup.locator('#status').filter({hasText:status[locale]}).waitFor();await popup.close();
+    const panel=await context.newPage();await panel.goto(`chrome-extension://${id}/src/sidepanel/index.html`);
+    await panel.waitForFunction(locale=>document.documentElement.lang===locale,locale);
+    const heading={ca:'Avisos detectats',en:'Suggestions found',es:'Errores detectados'};
+    await panel.getByRole('heading',{name:heading[locale],exact:true}).waitFor();await panel.close();
+  }
+  checks.push('ca/es/en options, popup and side panel; independent checking language');
+  await options.locator('#language').selectOption('ca');await options.locator('#language-mode').selectOption('fixed');
+  await options.locator('#ui-language').selectOption('ca');await options.locator('#save').click();
+  await options.waitForFunction(()=>document.documentElement.lang==='ca');
+  await rich.fill('La finestra estan obertes');
+  await page.locator('.lc-hit').first().click();
+  await page.getByText('Confiança alta',{exact:true}).waitFor();
+  await page.getByText('«finestra» és singular. El nom és femení.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Pausa aquest camp 15 minuts'}).click();
+  await rich.fill('La finestra estan tancades');await page.waitForTimeout(650);
+  assert(await page.locator('.lc-hit').count()===0,'Paused field remains unchecked');
+  await page.getByRole('button',{name:'Reprèn el camp',exact:true}).click();
+  await page.locator('.lc-hit').first().waitFor();
+  checks.push('localized confidence/explanation and field pause/resume');
+  await options.screenshot({path:'release/quality-options-ca.png',fullPage:true});
  assert(unexpected.length===0,'Unexpected HTTP requests');
  assert(requests.every(request=>request.method==='GET' && request.body===null && fixtures.has(request.url)),'HTTP carried unexpected data');
  assert(errors.length===0,'Page errors');

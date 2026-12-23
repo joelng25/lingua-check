@@ -42,6 +42,7 @@ try {
   const samples = [['ca', 'aquest llibre'], ['es', 'hola mundo'], ['en-US', 'hello world']];
   const timings = [];
   const warmTimings = [];
+  const warmSamples = [];
   for (const [language, text] of samples) {
     const result = await page.evaluate(async ({ language, text }) => {
       const { settings } = await chrome.storage.local.get('settings');
@@ -58,6 +59,12 @@ try {
       if(!response?.ok || response.matches.length) throw new Error('Warm check failed');
       return {language,ms:performance.now()-start};
     }, {language,text}));
+    for(let iteration=0;iteration<20;iteration++) warmSamples.push(await page.evaluate(async({language,text,iteration})=>{
+      const start=performance.now();
+      const response=await chrome.runtime.sendMessage({type:'CHECK_TEXT',payload:{text:`${text}. ${iteration}`}});
+      if(!response?.ok||response.matches.length) throw new Error('Warm sample failed');
+      return {language,ms:performance.now()-start};
+    },{language,text,iteration}));
   }
   const correction = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'CHECK_TEXT', payload: { text: 'helo  world' } }));
   if (!correction.ok || !correction.matches.some(m => m.rule.id === 'LOCAL_SPELLING')) throw new Error('Missing spelling correction');
@@ -118,7 +125,7 @@ try {
     } finally { socket.close(); }
   }
   if (!heap) throw new Error('Missing local worker heap measurement');
-  const report = { browser: context.browser().version(), timings, warmTimings, correction, textareaCorrection, sensitiveFieldExcluded:true, workerHeap: heap, workerHeapAfterGC:retainedHeap, workerResources, blockedNetworkRequests: network, pageErrors: errors };
+  const report = { browser: context.browser().version(), timings, warmTimings, warmSamples, correction, textareaCorrection, sensitiveFieldExcluded:true, workerHeap: heap, workerHeapAfterGC:retainedHeap, workerResources, blockedNetworkRequests: network, pageErrors: errors };
   await mkdir('release', { recursive: true });
   await writeFile('release/local-browser-smoke.json', JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));

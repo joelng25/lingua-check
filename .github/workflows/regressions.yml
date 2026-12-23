@@ -6,7 +6,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: bun install --frozen-lockfile
       - run: bun run test
       - run: bun run typecheck
       - run: bun run build
+      - run: bun run scripts/evaluate-corpus.ts
+      - run: bun run package:store
+      - run: node scripts/check-package-privacy.mjs
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix .npm-cache/browser-tools --no-package-lock --no-save playwright@1.62.1
+          .npm-cache/browser-tools/node_modules/.bin/playwright install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$GITHUB_WORKSPACE/.npm-cache/browser-tools/node_modules/playwright" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$(node -e 'console.log(require("./.npm-cache/browser-tools/node_modules/playwright").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Extension privacy, latency, heap and editor regressions
+        run: |
+          node scripts/smoke-local.mjs
+          node scripts/check-browser-budgets.mjs
+          node scripts/smoke-quality.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-quality-evidence
+          path: |
+            release/*report.json
+            release/*smoke.json
+            release/quality-browser.json
+          if-no-files-found: warn
