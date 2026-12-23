@@ -8,7 +8,27 @@ import {
   type AutoLanguageResolution,
   type DetectedLanguage,
 } from "./language";
-import type { CheckResult, GrammarMatch, Settings } from "./types";
+import type { GrammarMatch, Settings } from "./types";
+
+/** Treat the network response as untrusted, including UTF-16 offsets. */
+export function parseMatches(data: unknown, text: string): GrammarMatch[] {
+  if (!data || typeof data !== "object" || !Array.isArray((data as { matches?: unknown }).matches)) {
+    throw new Error("Invalid LanguageTool response");
+  }
+  return (data as { matches: unknown[] }).matches.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const m = entry as GrammarMatch;
+    if (!Number.isSafeInteger(m.offset) || !Number.isSafeInteger(m.length) ||
+        m.offset < 0 || m.length < 0 || m.offset + m.length > text.length ||
+        typeof m.message !== "string" || typeof m.rule?.id !== "string" ||
+        !Array.isArray(m.replacements)) return [];
+    return [{ ...m, shortMessage: typeof m.shortMessage === "string" ? m.shortMessage : "",
+      rule: { id: m.rule.id, description: typeof m.rule.description === "string" ? m.rule.description : "",
+        category: { id: typeof m.rule.category?.id === "string" ? m.rule.category.id : "UNKNOWN",
+          name: typeof m.rule.category?.name === "string" ? m.rule.category.name : "" } },
+      replacements: m.replacements.filter(r => r && typeof r.value === "string").map(r => ({ value: r.value })) }];
+  });
+}
 
 export interface CheckTextResult {
   matches: GrammarMatch[];
@@ -57,17 +77,22 @@ export async function checkText(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: params.toString(),
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {
     throw new Error(`LanguageTool API error: ${response.status}`);
   }
 
-  const data = (await response.json()) as CheckResult;
+  const data: unknown = await response.json();
+  const parsedMatches = parseMatches(data, text);
   const dictionary = new Set(personalDictionary.map((word) => word.toLowerCase()));
   const rules = new Set(ignoredRules);
 
-  const matches = data.matches.filter((match) => {
+  const matches = parsedMatches.filter((match) => {
     if (rules.has(match.rule.id)) return false;
 
     const word = text.slice(match.offset, match.offset + match.length).toLowerCase();
@@ -77,7 +102,7 @@ export async function checkText(
   return {
     matches,
     detectedLanguage:
-      extractDetectedLanguage(data) ??
+      extractDetectedLanguage(data as Parameters<typeof extractDetectedLanguage>[0]) ??
       (resolution?.hint ? hintToDetectedLanguage(resolution.hint) : undefined),
   };
 }
