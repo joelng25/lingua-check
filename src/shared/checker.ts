@@ -1,4 +1,4 @@
-import { DEFAULT_API_URL, resolveApiUrl } from "./constants";
+import { resolveApiUrl } from "./constants";
 import {
   AUTO_LANGUAGE,
   extractDetectedLanguage,
@@ -44,7 +44,7 @@ export async function checkText(
   language: string,
   personalDictionary: string[] = [],
   ignoredRules: string[] = [],
-  apiUrl: string = DEFAULT_API_URL,
+  apiUrl: string = "",
   checkLevel: Settings["checkLevel"] = "picky",
   langOptions?: CheckLanguageOptions,
 ): Promise<CheckTextResult> {

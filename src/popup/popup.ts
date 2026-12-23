@@ -18,10 +18,13 @@ async function init(): Promise<void> {
   statsLine.textContent = `${stats.correctionsThisWeek} correcciones esta semana · ${stats.correctionsTotal} total`;
 
   function render(): void {
+    document.getElementById("engine-mode")!.textContent = settings.remoteEnabled
+      ? "Servidor propio activo: el texto revisado se envía al servidor configurado."
+      : "Modo local: el texto permanece en el dispositivo.";
     statusEl.textContent = settings.enabled ? "Activo" : "Desactivado";
     toggleBtn.textContent = settings.enabled ? "Desactivar" : "Activar";
     toggleBtn.classList.toggle("off", !settings.enabled);
-    languageSelect.value = settings.language === "de" ? "de-DE" : settings.language;
+    languageSelect.value = settings.language === "en" ? "en-US" : settings.language;
   }
 
   languageSelect.addEventListener("change", async () => {

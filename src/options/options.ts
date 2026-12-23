@@ -1,4 +1,4 @@
-import { DEFAULT_API_URL, resolveApiUrl } from "../shared/constants";
+import { resolveApiUrl } from "../shared/constants";
 import { getCategoryInfo } from "../shared/categories";
 import { getSettings, removeIgnoredRule, saveSettings } from "../shared/storage";
 import { getStats, resetStats } from "../shared/stats";
@@ -8,6 +8,7 @@ const languageSelect = document.getElementById("language") as HTMLSelectElement;
 const themeSelect = document.getElementById("theme") as HTMLSelectElement;
 const checkLevelSelect = document.getElementById("check-level") as HTMLSelectElement;
 const debounceInput = document.getElementById("debounce") as HTMLInputElement;
+const remoteToggle = document.getElementById("remote-enabled") as HTMLInputElement;
 const apiUrlInput = document.getElementById("api-url") as HTMLInputElement;
 const dictionaryInput = document.getElementById("dictionary") as HTMLTextAreaElement;
 const saveButton = document.getElementById("save") as HTMLButtonElement;
@@ -27,8 +28,6 @@ async function requestApiPermission(apiUrl: string): Promise<boolean> {
 
   try {
     const origin = new URL(resolveApiUrl(apiUrl)).origin;
-    const hasPermission = await chrome.permissions.contains({ origins: [`${origin}/*`] });
-    if (hasPermission) return true;
     return chrome.permissions.request({ origins: [`${origin}/*`] });
   } catch {
     return false;
@@ -92,11 +91,21 @@ async function init(): Promise<void> {
   const settings = await getSettings();
   applyTheme(settings.theme);
 
-  languageSelect.value = settings.language === "de" ? "de-DE" : settings.language;
+  languageSelect.value = settings.language === "en" ? "en-US" : settings.language;
   themeSelect.value = settings.theme;
   checkLevelSelect.value = settings.checkLevel || "picky";
   debounceInput.value = String(settings.debounceMs);
   apiUrlInput.value = settings.apiUrl || "";
+  remoteToggle.checked = settings.remoteEnabled;
+  checkLevelSelect.disabled = !remoteToggle.checked;
+  remoteToggle.addEventListener("change", () => { checkLevelSelect.disabled = !remoteToggle.checked; });
+  const ignoredSites = document.getElementById("ignored-site-words")!;
+  for(const [hostname,words] of Object.entries(settings.ignoredWordsBySite)) {
+    const row=document.createElement("p"); row.textContent=`${hostname}: ${words.join(", ")} `;
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Borrar";
+    remove.addEventListener("click",async()=>{const current=await getSettings();delete current.ignoredWordsBySite[hostname];await saveSettings({ignoredWordsBySite:current.ignoredWordsBySite});row.remove();});
+    row.append(remove);ignoredSites.append(row);
+  }
   dictionaryInput.value = settings.personalDictionary.join("\n");
   await renderIgnoredRules(settings.ignoredRules);
   await renderStats();
@@ -109,7 +118,8 @@ async function init(): Promise<void> {
     apiStatus.className = "";
     apiStatus.textContent = "Probando…";
     const apiUrl = apiUrlInput.value.trim();
-    if (apiUrl && apiUrl !== DEFAULT_API_URL) {
+    if (!remoteToggle.checked || !apiUrl) { apiStatus.textContent="Activa el servidor propio e indica su URL para enviar el texto de prueba."; return; }
+    if (apiUrl) {
       const granted = await requestApiPermission(apiUrl);
       if (!granted) {
         apiStatus.className = "err";
@@ -186,19 +196,15 @@ async function init(): Promise<void> {
       .filter(Boolean);
 
     const apiUrl = apiUrlInput.value.trim();
-    if (apiUrl && apiUrl !== DEFAULT_API_URL) {
-      const granted = await requestApiPermission(apiUrl);
-      if (!granted) {
-        window.alert("Se necesita permiso para acceder al servidor personalizado.");
-        return;
-      }
+    if(remoteToggle.checked) {
+      if(!apiUrl || !(await requestApiPermission(apiUrl))) {window.alert("Indica una URL de servidor propio válida y concede permiso. Se enviará el texto a ese servidor.");return;}
     }
-
     await saveSettings({
       language: languageSelect.value,
       debounceMs: Math.max(200, Math.min(3000, Number(debounceInput.value) || 700)),
       personalDictionary,
       apiUrl,
+      remoteEnabled: remoteToggle.checked,
       theme: themeSelect.value as "system" | "light" | "dark",
       checkLevel: checkLevelSelect.value as "default" | "picky",
     });

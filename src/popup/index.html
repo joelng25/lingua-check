@@ -133,7 +133,7 @@
   </head>
   <body>
     <h1>LinguaCheck</h1>
-    <p>Corrector de ortografía y gramática</p>
+    <p>Ortografía local y reglas básicas</p>
 
     <div class="row">
       <span>Estado</span>
@@ -148,13 +148,6 @@
         <option value="auto">Detectar automáticamente</option>
         <option value="es">Español</option>
         <option value="en-US">English (US)</option>
-        <option value="en-GB">English (UK)</option>
-        <option value="fr">Français</option>
-        <option value="de-DE">Deutsch</option>
-        <option value="pt-BR">Português (BR)</option>
-        <option value="pt-PT">Português (PT)</option>
-        <option value="it">Italiano</option>
-        <option value="nl">Nederlands</option>
         <option value="ca">Català</option>
       </select>
     </label>
@@ -166,8 +159,8 @@
     <button id="site" type="button">Desactivar en este sitio</button>
     <a id="options" href="#">Abrir opciones</a>
 
-    <p class="hint">El texto revisado se env?a autom?ticamente a LanguageTool o al servidor configurado. Evita informaci?n confidencial.
-      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a> ? <a href="https://languagetool.org" target="_blank" rel="noreferrer">LanguageTool</a></p>
+    <p class="hint"><span id="engine-mode">Modo local: el texto permanece en el dispositivo.</span>
+      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a></p>
     <script type="module" src="./popup.ts"></script>
   </body>
 </html>

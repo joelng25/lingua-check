@@ -13,14 +13,15 @@ export function filterMatches(
     ignoredOccurrences: Set<string>;
   },
 ): GrammarMatch[] {
-  const dictionary = new Set(options.personalDictionary.map((word) => word.toLowerCase()));
+  const normalizeWord = (word: string) => word.normalize("NFC").replaceAll("\u2019", "'").toLowerCase();
+  const dictionary = new Set(options.personalDictionary.map(normalizeWord));
   const ignoredRules = new Set(options.ignoredRules);
 
   return matches.filter((match) => {
     if (ignoredRules.has(match.rule.id)) return false;
     if (options.ignoredOccurrences.has(matchOccurrenceKey(match))) return false;
 
-    const word = text.slice(match.offset, match.offset + match.length).toLowerCase();
+    const word = normalizeWord(text.slice(match.offset, match.offset + match.length));
     if (dictionary.has(word)) return false;
 
     return true;

@@ -25,6 +25,7 @@ export class OverlayManager {
   private onApply: ApplyHandler | null = null;
   private onAddToDictionary: DictionaryHandler | null = null;
   private onIgnoreOccurrence: IgnoreOccurrenceHandler | null = null;
+  private onIgnoreSiteWord: DictionaryHandler | null = null;
   private onIgnoreRule: IgnoreRuleHandler | null = null;
 
   mount(): void {
@@ -63,6 +64,8 @@ export class OverlayManager {
   setIgnoreOccurrenceHandler(handler: IgnoreOccurrenceHandler): void {
     this.onIgnoreOccurrence = handler;
   }
+
+  setIgnoreSiteWordHandler(handler: DictionaryHandler): void { this.onIgnoreSiteWord = handler; }
 
   setIgnoreRuleHandler(handler: IgnoreRuleHandler): void {
     this.onIgnoreRule = handler;
@@ -182,6 +185,12 @@ export class OverlayManager {
     hit.className = HIT_CLASS;
     hit.dataset.offset = String(match.offset);
     hit.dataset.length = String(match.length);
+    // Keep the editor focused: blur otherwise clears this match before a
+    // suggestion can be clicked, and rich editors can lose their selection.
+    hit.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
 
     const paddingY = 2;
     const top = useFixed
@@ -305,6 +314,12 @@ export class OverlayManager {
         this.hideTooltip();
       });
       actions.appendChild(dictionaryButton);
+      const siteIgnore = document.createElement("button");
+      siteIgnore.type = "button";
+      siteIgnore.className = "lc-tooltip-ignore";
+      siteIgnore.textContent = "Ignorar palabra en este sitio";
+      siteIgnore.addEventListener("click", () => {this.onIgnoreSiteWord?.(match,word);this.hideTooltip();});
+      actions.appendChild(siteIgnore);
     }
 
     const ignoreButton = document.createElement("button");

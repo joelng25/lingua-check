@@ -27,6 +27,8 @@ let settingsCache: Settings = {
   debounceMs: 700,
   disabledSites: [],
   personalDictionary: [],
+  ignoredWordsBySite: {},
+  remoteEnabled: false,
   ignoredRules: [],
   apiUrl: "",
   theme: "system",
@@ -69,6 +71,9 @@ function applyRawMatch(offset: number, length: number, replacement: string): voi
 }
 
 overlay.setApplyHandler(applyMatch);
+overlay.setIgnoreSiteWordHandler((_match,word) => {
+  void chrome.runtime.sendMessage({type:"IGNORE_SITE_WORD",payload:{word}}).then(() => {if(activeAdapter) void checkField(activeAdapter);});
+});
 
 overlay.setDictionaryHandler((match, word) => {
   void (async () => {
@@ -159,7 +164,8 @@ document.addEventListener("selectionchange", () => {
 
 document.addEventListener(
   "mouseup",
-  () => {
+  (event) => {
+    if (event.target instanceof Element && event.target.closest("#lingua-check-overlay, #lc-tooltip")) return;
     if (!enabled || !activeAdapter) return;
     window.setTimeout(handleTextSelection, 0);
   },
@@ -168,7 +174,8 @@ document.addEventListener(
 
 document.addEventListener(
   "dblclick",
-  () => {
+  (event) => {
+    if (event.target instanceof Element && event.target.closest("#lingua-check-overlay, #lc-tooltip")) return;
     if (!enabled || !activeAdapter) return;
     window.setTimeout(handleTextSelection, 0);
   },
@@ -176,7 +183,7 @@ document.addEventListener(
 );
 
 chrome.storage.onChanged.addListener(async (_changes, areaName) => {
-  if (areaName !== "sync") return;
+  if (areaName !== "local" || !_changes.settings) return;
   settingsCache = await getSettings();
   enabled = settingsCache.enabled && !isSiteDisabled(location.hostname, settingsCache.disabledSites);
   setNativeSpellcheckSuppressed(enabled);

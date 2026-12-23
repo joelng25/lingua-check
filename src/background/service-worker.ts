@@ -1,15 +1,12 @@
-import { checkText } from "../shared/checker";
-import { DEFAULT_API_URL } from "../shared/constants";
-import {
-  detectLanguageWithChrome,
-  isAutoLanguage,
-  resolveAutoLanguage,
-} from "../shared/language";
+import { RemoteEngine } from "../engines/remote";
+import { resolveApiUrl } from "../shared/constants";
+import { selectEngine } from "../engines/select";
+import { filterMatches } from "../shared/match-filters";
 import {
   clearPanelStateForTab,
   setPanelStateForTab,
 } from "../shared/panel-state";
-import { addIgnoredRule, addToPersonalDictionary, getSettings, isSiteDisabled } from "../shared/storage";
+import { addIgnoredRule, addToPersonalDictionary, getSettings, isSiteDisabled, ignoreWordForSite } from "../shared/storage";
 import { recordCorrection } from "../shared/stats";
 import type { CheckRequest, CheckResponse, PanelState } from "../shared/types";
 
@@ -40,6 +37,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if(message?.target === "local-engine") return false;
   if (message.type === "CHECK_TEXT") {
     const request = message.payload as CheckRequest;
 
@@ -50,36 +48,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const hostname = sender.url ? new URL(sender.url).hostname : "";
         if (!settings.enabled || isSiteDisabled(hostname, settings.disabledSites)) throw new Error("Checking disabled");
         if (!request || typeof request.text !== "string" || request.text.length > 2500) throw new Error("Invalid check request");
-        const apiUrl = settings.apiUrl || DEFAULT_API_URL;
-        const checkLevel = settings.checkLevel || "picky";
-
-        let autoResolution;
-        if (isAutoLanguage(settings.language)) {
-          const detectionSample = (request.contextText || request.text).trim();
-          const hint = await detectLanguageWithChrome(detectionSample);
-          autoResolution = resolveAutoLanguage(
-            hint,
-            request.stickyLanguage ?? null,
-          );
+        if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
+        const cacheKey = JSON.stringify([version,hostname,settings.remoteEnabled,settings.apiUrl,settings.language,request.text]);
+        if(cache.has(cacheKey)) {sendResponse(cache.get(cacheKey));return;}
+        if(settings.remoteEnabled) {
+          const origin = new URL(resolveApiUrl(settings.apiUrl)).origin;
+          if(!await chrome.permissions.contains({origins:[`${origin}/*`]})) throw new Error("Grant permission to your server in options");
         }
-
-        const resolvedLanguage = autoResolution?.language ?? settings.language;
-        const cacheKey = `${apiUrl}:${resolvedLanguage}:${checkLevel}:${JSON.stringify([request.text, autoResolution?.preferredVariants])}`;
-
-        if (cache.has(cacheKey)) {
-          sendResponse(cache.get(cacheKey));
-          return;
-        }
-
-        const result = await checkText(
-          request.text,
-          settings.language,
-          settings.personalDictionary,
-          settings.ignoredRules,
-          apiUrl,
-          checkLevel,
-          { autoResolution },
-        );
+        if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
+        const engine = selectEngine(settings);
+        const result = await engine.check(request.text,settings.language);
+        if(version !== settingsVersion) throw new Error("Settings changed; retry checking");
+        result.matches = filterMatches(result.matches,request.text,{
+          personalDictionary:[...settings.personalDictionary,...(Object.hasOwn(settings.ignoredWordsBySite,hostname) ? settings.ignoredWordsBySite[hostname] : [])],
+          ignoredRules:settings.ignoredRules,ignoredOccurrences:new Set(),
+        });
 
         const response: CheckResponse = {
           ok: true,
@@ -156,6 +139,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if(message.type === "IGNORE_SITE_WORD") {
+    const hostname = sender.url ? new URL(sender.url).hostname : "";
+    if(!hostname || typeof message.payload?.word !== "string") return false;
+    void ignoreWordForSite(hostname,message.payload.word).then(()=>{cache.clear();sendResponse({ok:true});});
+    return true;
+  }
   if (message.type === "IGNORE_RULE") {
     const ruleId = String(message.payload?.ruleId ?? "");
 
@@ -178,9 +167,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const apiUrl = String(message.payload?.apiUrl ?? "");
     void (async () => {
       try {
-        const settings = await getSettings();
-        const url = apiUrl || settings.apiUrl || DEFAULT_API_URL;
-        await checkText("This is a test.", settings.language || "auto", [], [], url);
+        if(sender.tab) throw new Error("Configure remote checking from extension options");
+        await new RemoteEngine(apiUrl).check("This is a test.","en-US");
         sendResponse({ ok: true });
       } catch (error) {
         sendResponse({
@@ -205,7 +193,7 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.storage.onChanged.addListener((_changes, areaName) => {
-  if (areaName === "sync") { settingsVersion += 1; cache.clear(); }
+  if (areaName === "local" && _changes.settings) { settingsVersion += 1; cache.clear(); }
 });
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {

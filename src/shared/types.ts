@@ -79,11 +79,13 @@ import { AUTO_LANGUAGE } from "./language";
 
 export interface Settings {
   enabled: boolean;
-  /** `auto` = detect language from text; or a fixed LanguageTool code. */
+  /** `auto` = local heuristic; otherwise ca, es or en-US. */
   language: string;
   debounceMs: number;
   disabledSites: string[];
   personalDictionary: string[];
+  ignoredWordsBySite: Record<string,string[]>;
+  remoteEnabled: boolean;
   ignoredRules: string[];
   apiUrl: string;
   theme: "system" | "light" | "dark";
@@ -97,6 +99,8 @@ export const DEFAULT_SETTINGS: Settings = {
   debounceMs: 700,
   disabledSites: [],
   personalDictionary: [],
+  ignoredWordsBySite: {},
+  remoteEnabled: false,
   ignoredRules: [],
   apiUrl: "",
   theme: "system",

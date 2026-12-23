@@ -20,17 +20,17 @@ test('network options omit credentials, refuse redirects; dictionary and rule fi
   expect(init?.signal).toBeDefined();
   return Response.json({matches:[match]});
  }) as typeof fetch;
- expect((await checkText('text','ca',['xt'])).matches).toEqual([]);
- expect((await checkText('text','es',[],['TEST'])).matches).toEqual([]);
+ expect((await checkText('text','ca',['xt'],[],'https://checker.example')).matches).toEqual([]);
+ expect((await checkText('text','es',[],['TEST'],'https://checker.example')).matches).toEqual([]);
 });
 test('empty text does not use network; HTTP errors reject',async()=>{
  globalThis.fetch=(async()=>{throw new Error('network');}) as typeof fetch;
  expect(await checkText(' ','en-US')).toEqual({matches:[]});
  globalThis.fetch=(async()=>new Response('',{status:429})) as typeof fetch;
- expect(checkText('text','en-US')).rejects.toThrow('429');
+ await expect(checkText('text','en-US',[],[],'https://checker.example')).rejects.toThrow('429');
 });
 test('endpoint validation allows HTTPS and loopback HTTP only',()=>{
- expect(resolveApiUrl('https://api.languagetool.org')).toBe('https://api.languagetool.org/v2/check');
+ expect(resolveApiUrl('https://checker.example')).toBe('https://checker.example/v2/check');
  expect(resolveApiUrl('http://localhost:8081/v2')).toBe('http://localhost:8081/v2/check');
- for(const url of ['http://example.org','https://user:pass@example.org','https://example.org/?token=secret','javascript:alert(1)']) expect(()=>resolveApiUrl(url)).toThrow();
+ for(const url of ['', 'https://api.languagetool.org', 'https://api.languagetool.org./v2/check', 'http://example.org','https://user:pass@example.org','https://example.org/?token=secret','javascript:alert(1)']) expect(()=>resolveApiUrl(url)).toThrow();
 });

@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { Window } from 'happy-dom';
 const window = new Window();
 Object.assign(globalThis,{window});
-for (const key of ['document','HTMLElement','HTMLInputElement','HTMLTextAreaElement','Event','InputEvent','Node','NodeFilter','Range']) Object.assign(globalThis,{[key]:window[key]});
+for (const key of ['document','HTMLElement','HTMLInputElement','HTMLTextAreaElement','Event','InputEvent','Node','NodeFilter','Range','DOMRect']) Object.assign(globalThis,{[key]:window[key]});
 const { isSafeToCheck, createFieldAdapter, getEditableFields } = await import('../src/content/field-adapter');
 test('sensitive inputs are not checked',()=>{
  for(const type of ['password','email','url','search']) {const el=document.createElement('input');el.type=type;expect(isSafeToCheck(el)).toBe(false);expect(createFieldAdapter(el)).toBe(null);}
@@ -53,4 +53,22 @@ test('tooltip renders unknown category as text, never markup', async () => {
  overlay.showTooltipForSelection(0,4,new window.DOMRect(0,0,10,10));
  expect(document.querySelector('#lc-tooltip img')).toBe(null);
  expect(document.querySelector('#lc-tooltip')?.textContent).toContain('<img'); overlay.clear();
+});
+
+test('underline mouse interaction preserves editor focus and the correction stays available', async () => {
+ const {OverlayManager}=await import('../src/content/overlay');
+ const el=document.createElement('textarea'); el.value='helo'; document.body.replaceChildren(el);
+ const adapter=createFieldAdapter(el)!; adapter.getMatchRects=()=>[new window.DOMRect(0,0,20,12)];
+ const overlay=new OverlayManager(); overlay.render(adapter,[{offset:0,length:4,message:'test',shortMessage:'',replacements:[{value:'hello'}],rule:{id:'LOCAL_SPELLING',description:'',category:{id:'TYPOS',name:'Spelling'}}}]);
+ const event=new window.MouseEvent('mousedown',{cancelable:true,bubbles:true});
+ document.querySelector('.lc-hit')!.dispatchEvent(event);
+ expect(event.defaultPrevented).toBe(true);
+ expect(overlay.getMatches()).toHaveLength(1);
+ overlay.clear();
+});
+
+test('zero-length punctuation corrections insert at UTF-16 boundaries', () => {
+ const el=document.createElement('textarea');el.value='Hola?';
+ createFieldAdapter(el)?.applyReplacement(0,0,'¿');
+ expect(el.value).toBe('¿Hola?');
 });

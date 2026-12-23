@@ -173,25 +173,18 @@
         <option value="auto">Detectar automáticamente (recomendado)</option>
         <option value="es">Español</option>
         <option value="en-US">English (US)</option>
-        <option value="en-GB">English (UK)</option>
-        <option value="fr">Français</option>
-        <option value="de-DE">Deutsch</option>
-        <option value="pt-BR">Português (BR)</option>
-        <option value="pt-PT">Português (PT)</option>
-        <option value="it">Italiano</option>
-        <option value="nl">Nederlands</option>
         <option value="ca">Català</option>
       </select>
       <span class="hint">También puedes forzar un idioma si la detección automática falla.</span>
     </label>
 
     <label>
-      Nivel de revisión
+      Nivel de revisión del servidor propio
       <select id="check-level">
         <option value="picky">Exhaustivo (ortografía, gramática, puntuación y estilo)</option>
         <option value="default">Básico (menos avisos de estilo)</option>
       </select>
-      <span class="hint">El modo exhaustivo detecta más correcciones como puntuación, mayúsculas y estilo.</span>
+      <span class="hint">Este nivel solo afecta al servidor propio. El motor local siempre usa las mismas reglas básicas.</span>
     </label>
 
     <label>
@@ -199,10 +192,12 @@
       <input id="debounce" type="number" min="200" max="3000" step="100" />
     </label>
 
+    <label><input id="remote-enabled" type="checkbox" /> Usar mi servidor LanguageTool (desactivado por defecto).</label>
+    <p class="hint">Al activarlo, el texto revisado se envía a la URL configurada. No uses la API pública. HTTPS obligatorio salvo localhost. Desmarca esta opción para volver a la corrección local.</p>
     <label>
       Servidor LanguageTool (opcional)
-      <input id="api-url" type="url" placeholder="https://api.languagetool.org/v2/check" />
-      <span class="hint">Vacío = API pública. Ejemplo local: http://localhost:8081/v2/check</span>
+      <input id="api-url" type="url" placeholder="https://tu-servidor.example/v2/check" />
+      <span class="hint">Vacío = solo local. Ejemplo de servidor propio: http://localhost:8081/v2/check</span>
       <div class="row-actions">
         <button id="test-api" class="secondary" type="button">Probar servidor</button>
       </div>
@@ -219,6 +214,7 @@
       <input id="import-file" type="file" accept=".txt,.json" hidden />
     </div>
 
+    <section><h2>Palabras ignoradas por sitio</h2><div id="ignored-site-words"></div></section>
     <section>
       <h2>Estadísticas</h2>
       <p class="hint" id="stats-summary">Cargando…</p>
@@ -242,8 +238,8 @@
     <button id="save" type="button">Guardar</button>
     <span id="saved" role="status">Guardado</span>
 
-    <p class="hint">El texto revisado se env?a autom?ticamente a LanguageTool o al servidor configurado. Evita informaci?n confidencial.
-      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a> ? <a href="https://languagetool.org" target="_blank" rel="noreferrer">LanguageTool</a></p>
+    <p class="hint">Modo local: el texto permanece en el dispositivo. Si activas un servidor propio, se envia a ese servidor.
+      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a></p>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>
