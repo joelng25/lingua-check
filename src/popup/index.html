@@ -128,6 +128,7 @@
         color: var(--muted);
       }
 
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
     </style>
   </head>
   <body>
@@ -165,6 +166,8 @@
     <button id="site" type="button">Desactivar en este sitio</button>
     <a id="options" href="#">Abrir opciones</a>
 
+    <p class="hint">El texto revisado se env?a autom?ticamente a LanguageTool o al servidor configurado. Evita informaci?n confidencial.
+      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a> ? <a href="https://languagetool.org" target="_blank" rel="noreferrer">LanguageTool</a></p>
     <script type="module" src="./popup.ts"></script>
   </body>
 </html>

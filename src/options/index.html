@@ -152,6 +152,7 @@
         border-radius: 10px;
         background: var(--panel);
       }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
     </style>
   </head>
   <body>
@@ -205,7 +206,7 @@
       <div class="row-actions">
         <button id="test-api" class="secondary" type="button">Probar servidor</button>
       </div>
-      <div id="api-status"></div>
+      <div id="api-status" role="status"></div>
     </label>
 
     <label>
@@ -239,8 +240,10 @@
     </p>
 
     <button id="save" type="button">Guardar</button>
-    <span id="saved">Guardado</span>
+    <span id="saved" role="status">Guardado</span>
 
+    <p class="hint">El texto revisado se env?a autom?ticamente a LanguageTool o al servidor configurado. Evita informaci?n confidencial.
+      <a href="https://joelng25.github.io/lingua-check/" target="_blank" rel="noreferrer">Privacidad</a> ? <a href="https://languagetool.org" target="_blank" rel="noreferrer">LanguageTool</a></p>
     <script type="module" src="./options.ts"></script>
   </body>
 </html>
