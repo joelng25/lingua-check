@@ -1,6 +1,7 @@
 import Typo from "typo-js";
 import {resolveLocalLanguage} from "./detect-language";
 import {checkBasicRules,localMatch} from "./rules";
+import {suggestLocal} from "./suggest";
 import type {CorrectionEngine,EngineResult,LocalLanguage} from "./types";
 export interface DictionaryData {aff:string;dic:string}
 export type DictionaryLoader=(lang:LocalLanguage)=>Promise<DictionaryData>;
@@ -34,7 +35,7 @@ export class LocalEngine implements CorrectionEngine {
    let suggestions=checked.get(normalized);
    if(suggestions===undefined) {
     // Very long unknown tokens can make edit-distance suggestions expensive.
-    suggestions=dictionary.check(normalized) ? null : normalized.length <= 24 ? dictionary.suggest(normalized,3) : [];
+    suggestions=dictionary.check(normalized) ? null : normalized.length <= 24 ? suggestLocal(dictionary,normalized,language) : [];
     checked.set(normalized,suggestions);
    }
    if(suggestions!==null) {
