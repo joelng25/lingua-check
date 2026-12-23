@@ -10,7 +10,7 @@ currently Spanish; checking supports `ca`, `es` and `en-US`.
 
 ## What it checks
 
-- Dictionary spelling, with up to three suggestions per unknown word.
+- Dictionary spelling, with up to five suggestions per unknown word.
 - Adjacent repeated words and double spaces (preserving line indentation).
 - Lowercase after sentence punctuation, with a few abbreviation exclusions.
 - Missing Spanish opening `¿` / `¡` (a suggested insertion, not clause parsing).

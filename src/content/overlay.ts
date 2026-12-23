@@ -240,7 +240,7 @@ export class OverlayManager {
           .map((item) => item.value)
           .filter((value) => Boolean(value?.trim())),
       ),
-    ).slice(0, 3);
+    ).slice(0, 5);
     this.suggestionIndex = 0;
 
     const word = this.activeField.getMatchText(match);
