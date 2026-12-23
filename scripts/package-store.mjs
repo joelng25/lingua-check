@@ -1,6 +1,6 @@
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -22,10 +22,19 @@ if (existsSync(zipPath)) {
 }
 
 if (process.platform === "win32") {
-  execSync(
-    `powershell -NoProfile -Command "Compress-Archive -Path '${dist}\\*' -DestinationPath '${zipPath}' -Force"`,
-    { stdio: "inherit" },
-  );
+  // ZIP entry names must use '/', including when built on Windows.
+  execFileSync("powershell", ["-NoProfile", "-Command", String.raw`
+    $ErrorActionPreference = 'Stop'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $source = $env:LINGUACHECK_DIST
+    $archive = [System.IO.Compression.ZipFile]::Open($env:LINGUACHECK_ZIP, 'Create')
+    try {
+      Get-ChildItem -LiteralPath $source -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $entryName = $_.FullName.Substring($source.Length + 1).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entryName) | Out-Null
+      }
+    } finally { $archive.Dispose() }
+  `], { stdio: "inherit", env: { ...process.env, LINGUACHECK_DIST: resolve(dist), LINGUACHECK_ZIP: resolve(zipPath) } });
 } else {
   execSync(`zip -r "${zipPath}" .`, { stdio: "inherit", cwd: dist });
 }
