@@ -10,6 +10,7 @@ import {
   matchesAfterDroppingRule,
   matchesAfterDroppingWord,
   matchesAfterIgnoreOccurrence,
+  matchesFittingCurrentText,
 } from "./overlay-matches";
 import { registerShortcuts } from "./shortcuts";
 import { setNativeSpellcheckSuppressed, suppressElementSpellcheck } from "./suppress-native-spellcheck";
@@ -291,14 +292,10 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     if (adapter.kind === "googledocs") return;
 
     window.setTimeout(() => {
-      if (!isFieldFocused(adapter) && activeAdapter === adapter) {
-        overlay.clear();
-        updateBadge(0);
-        syncPanel("", []);
-        if (activeAdapter?.element === adapter.element) {
-          activeAdapter = null;
-        }
-      }
+      if (isFieldFocused(adapter) || activeAdapter !== adapter) return;
+      overlay.closeTooltip();
+      syncOverlayToCurrentText(adapter);
+      void checkField(adapter);
     }, 150);
   };
 
@@ -335,6 +332,20 @@ function attachField(element: HTMLElement): FieldAdapter | null {
     element.addEventListener("input", onInput);
     element.addEventListener("focus", onFocus, true);
     element.addEventListener("blur", onBlur, true);
+
+    if (adapter.kind === "contenteditable") {
+      const fieldObserver = new MutationObserver(() => {
+        if (ignoreApplyInput === adapter) return;
+        syncOverlayToCurrentText(adapter);
+        if (settledApplyText.get(adapter) === adapter.getText()) return;
+        settledApplyText.delete(adapter);
+        if (overlay.getActiveField() === adapter || isFieldFocused(adapter) || activeAdapter === adapter) {
+          scheduleCheck(adapter);
+        }
+      });
+      fieldObserver.observe(element, { childList: true, subtree: true, characterData: true });
+      handlers.fieldObserver = fieldObserver;
+    }
   }
 
   (element as HTMLElement & { __lcHandlers?: object })[handlersKey] = handlers;
@@ -355,6 +366,7 @@ function detachField(element: HTMLElement): void {
   if (handlers.onBlur) element.removeEventListener("blur", handlers.onBlur as EventListener, true);
   if (typeof handlers.clearDocsTimer === "function") (handlers.clearDocsTimer as () => void)();
   if (handlers.docsObserver instanceof MutationObserver) handlers.docsObserver.disconnect();
+  if (handlers.fieldObserver instanceof MutationObserver) handlers.fieldObserver.disconnect();
 
   delete (element as HTMLElement & { __lcHandlers?: object }).__lcHandlers;
   activeFields.delete(element);
@@ -374,9 +386,12 @@ function applyReplacementAndRefresh(
     ignoreApplyInput = null;
   }
   const after = adapter.getText();
-  if (after === before) return;
-
   settledApplyText.set(adapter, after);
+  if (after === before) {
+    syncOverlayToCurrentText(adapter);
+    recheckImmediately(adapter);
+    return;
+  }
   const remaining = matchesAfterApply(overlay.getMatches(), match, replacement.length);
   paintMatches(adapter, remaining);
   void chrome.runtime.sendMessage({
@@ -388,15 +403,26 @@ function applyReplacementAndRefresh(
 
 function paintMatches(adapter: FieldAdapter, matches: GrammarMatch[]): void {
   const text = adapter.getText();
+  const fitted = matchesFittingCurrentText(matches, text, matchOriginals.get(adapter));
   matchOriginals.set(
     adapter,
-    new Map(matches.map((item) => [matchOccurrenceKey(item), text.slice(item.offset, item.offset + item.length)])),
+    new Map(fitted.map((item) => [matchOccurrenceKey(item), text.slice(item.offset, item.offset + item.length)])),
   );
-  if (!isFieldFocused(adapter) && activeAdapter !== adapter) return;
-  activeAdapter = adapter;
-  overlay.render(adapter, matches);
-  updateBadge(matches.length);
-  syncPanel(text, matches);
+  if (!isFieldFocused(adapter) && activeAdapter !== adapter && overlay.getActiveField() !== adapter) return;
+  if (isFieldFocused(adapter)) activeAdapter = adapter;
+  overlay.render(adapter, fitted);
+  updateBadge(fitted.length);
+  syncPanel(text, fitted);
+}
+
+function syncOverlayToCurrentText(adapter: FieldAdapter): void {
+  if (overlay.getActiveField() !== adapter && activeAdapter !== adapter) return;
+  const text = adapter.getText();
+  const fitted = matchesFittingCurrentText(overlay.getMatches(), text, matchOriginals.get(adapter));
+  if (fitted.length === overlay.getMatches().length && fitted.every((match, index) => match === overlay.getMatches()[index])) {
+    return;
+  }
+  paintMatches(adapter, fitted);
 }
 
 function recheckImmediately(adapter: FieldAdapter): void {
@@ -466,9 +492,15 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
       },
     });
 
-    if (!response?.ok || !enabled || !checkGate.isCurrent(adapter, version, fullText, adapter.getText()) ||
-        !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
+    if (!response?.ok || !enabled || !isSafeToCheck(adapter.element) || activeFields.get(adapter.element) !== adapter) return;
 
+    if (checkGate.version(adapter) !== version) return;
+    if (fullText !== adapter.getText()) {
+      void checkField(adapter);
+      return;
+    }
+
+    const currentText = adapter.getText();
     const rawMatches = (response.matches ?? []) as GrammarMatch[];
     const scoped = rawMatches
       .map((match) => ({
@@ -480,18 +512,21 @@ async function checkField(adapter: FieldAdapter): Promise<void> {
     const preserved = overlay.getActiveField() === adapter
       ? overlay.getMatches().filter((match) => match.offset + match.length <= scope.baseOffset || match.offset >= scopeEnd)
       : [];
-    const matches = [...preserved, ...scoped].sort((left, right) => left.offset - right.offset);
-    matchOriginals.set(adapter, new Map(matches.map((match) => [matchOccurrenceKey(match), (fullText || scope.text).slice(match.offset, match.offset + match.length)])));
+    const matches = matchesFittingCurrentText(
+      [...preserved, ...scoped].sort((left, right) => left.offset - right.offset),
+      currentText,
+    );
+    matchOriginals.set(adapter, new Map(matches.map((match) => [matchOccurrenceKey(match), currentText.slice(match.offset, match.offset + match.length)])));
 
     if (response.detectedLanguage?.code) {
       fieldLanguages.set(adapter, response.detectedLanguage.code);
     }
 
-    if (isFieldFocused(adapter)) {
-      activeAdapter = adapter;
+    if (isFieldFocused(adapter) || overlay.getActiveField() === adapter || activeAdapter === adapter) {
+      if (isFieldFocused(adapter)) activeAdapter = adapter;
       overlay.render(adapter, matches);
       updateBadge(matches.length);
-      syncPanel(fullText || scope.text, matches);
+      syncPanel(currentText, matches);
     }
   } catch {
     // Extension context may be invalidated during reload.
@@ -563,6 +598,22 @@ const observer = new MutationObserver((mutations) => {
 });
 
 observer.observe(document.documentElement, { childList: true, subtree: true });
+
+document.addEventListener("visibilitychange", () => {
+  if (!enabled || !activeAdapter) return;
+  syncOverlayToCurrentText(activeAdapter);
+  void checkField(activeAdapter);
+});
+
+window.addEventListener("scroll", () => {
+  if (!enabled || !overlay.getActiveField()) return;
+  syncOverlayToCurrentText(overlay.getActiveField()!);
+}, true);
+
+window.addEventListener("resize", () => {
+  if (!enabled || !overlay.getActiveField()) return;
+  syncOverlayToCurrentText(overlay.getActiveField()!);
+});
 
 if (getActiveSiteAdapter().id === "google-docs") {
   // Docs annotates the canvas asynchronously after load; poll briefly, then stop.
